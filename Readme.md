@@ -163,6 +163,7 @@ combination.
 | **Comments** (posts, Reels, stories) | Visible | Yes | UI state hooks + comment-list request cancelled |
 | **Threads button (profile header)** | Hidden | Yes | View visibility hidden |
 | **Analytics & telemetry** | Blocked | Yes (stays reversible under the permanent lock) | Upload requests cancelled |
+| **Tracking tags in shared links** | Kept | Yes | Shared URLs rewritten before sharing |
 | **Shopping / commerce preloads** | Native | No | Instagram requests preserved |
 
 **Following feed only** is a softer alternative to blocking the Home Feed
@@ -233,6 +234,11 @@ window, with a back arrow; Back returns to the overview. The sections are:
 - **Privacy** — *Block telemetry* (on by default, after an update too): cancels
   Instagram's usage-analytics uploads (see [Telemetry blocking](#telemetry-blocking)).
   It is independent of the Ads block and stays reversible under the permanent lock.
+  *Strip link tracking* (off by default) removes Instagram's tracking parameters
+  (`igsh`, `utm_*`, `fbclid`, …) from the links you copy or share: posts, Reels,
+  profiles, audio, live and location links, plus story links on builds that expose
+  Instagram's story-link schema. Parameters that select content (`img_index`,
+  `comment_id`, …) are kept, so the link opens the same thing.
   *Ghost mode* adds three independent options, all off by default: *Hide DM read
   receipts* (people don't get "Seen"; the chat stays unread on your phone too, and
   replying does not send a receipt), *Hide typing indicator* and *Hide story views*
@@ -332,6 +338,7 @@ Feurstagram/
     └── .../com/feurstagram/extension/
         ├── Block.java            # URI blocking rules + feed-item type filter
         ├── LimitFeed.java        # Following-feed header rewrite
+        ├── Links.java            # Tracking-free URLs for the share sheet and clipboard
         ├── Config.java           # SharedPreferences toggles + permanent lock
         ├── Settings.java         # Settings dialog
         ├── Display.java          # Window colour-mode control (Force dark / SDR)
@@ -450,6 +457,18 @@ permanent lock. Turning it off restores Instagram's own telemetry.
 Feurstagram adds no synthetic views, interactions, heartbeat requests or background
 polling. This does not establish why an account was restricted, and does not
 guarantee protection from restrictions.
+
+### Share-link cleaning
+Instagram builds the link you copy or send to another app from a response schema:
+the post/Reel permalink (`PermalinkResponseImpl`), the profile link
+(`ProfileThirdPartySharingUrlResponseImpl`), audio, live, location and story-link
+schemas. With **Strip link tracking** on, a patch routes the URL stored by those
+parsers through `Links`, which keeps only the parameters that select content on an
+Instagram host (`img_index`, `comment_id`, `open_comments`, `story_media_id`,
+`highlight_id`) and drops everything else, including `igsh` and `utm_*`. Links to
+other hosts lose the common tracking tags but keep their other parameters. The URL
+is rewritten before it reaches the clipboard or the share sheet; the content itself
+is untouched.
 
 ### Feed Item Filtering
 Endpoint selection alone cannot separate ads and "suggested" units that Instagram injects

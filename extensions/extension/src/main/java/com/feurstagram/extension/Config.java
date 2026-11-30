@@ -230,6 +230,15 @@ public final class Config {
     public static boolean isTelemetryBlocked() { return getBlocked("block_telemetry", true); }
 
     /**
+     * Whether the tracking parameters are removed from the links shared out of the
+     * app ({@link Links}). Off by default; a privacy choice, not a surface, so the
+     * permanent lock never freezes it.
+     */
+    public static boolean isShareTrackingStripped() {
+        return getBlocked("strip_share_tracking", false);
+    }
+
+    /**
      * Whether the notifications ("heart") button in the feed header is hidden.
      * Off by default: it's an opt-in distraction cut, and people expect their
      * notifications entry-point to still be there after an update.

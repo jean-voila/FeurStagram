@@ -4,7 +4,16 @@ All notable changes to Feurstagram should be documented in this file.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Strip link tracking** (Settings → Privacy, off by default). `Links` cleans the URL
+  before Instagram hands it to the share sheet or the clipboard: on an Instagram host
+  only the parameters that select content are kept (`img_index`, `comment_id`,
+  `open_comments`, `story_media_id`, `highlight_id`), so `igsh`, `igsi`, `utm_*`,
+  `fbclid` and any future tracking tag are removed; links to other hosts lose the
+  common trackers and keep their other parameters. The patch hooks the permalink,
+  profile, audio, live, location and (where present) story share-URL schemas, so the
+  same rule covers posts, Reels, profiles, stories and live content.
 
 ## v456-0-0-53-78
 
