@@ -265,6 +265,8 @@ public final class Config {
      */
     public static boolean isHomeTabShown() {
         if (isQuoicouviewEnabled()) return false; // Messages, always shown, takes over
+        // A running unlock session that opens the feed brings its icon back.
+        if (Timer.unlocks("block_feed")) return true;
         if (getBlocked("nav_show_home", true)) return true;
         for (String key : NAV_KEYS) {
             if (!"nav_show_home".equals(key) && getBlocked(key, navDefault(key))) return false;
@@ -320,7 +322,6 @@ public final class Config {
         // A running unlock session also brings back the icon of what it opens.
         if ("nav_show_reels".equals(navKey) && Timer.unlocks("block_reels")) return true;
         if ("nav_show_search".equals(navKey) && Timer.unlocks("block_explore")) return true;
-        if ("nav_show_home".equals(navKey) && Timer.unlocks("block_feed") && !isQuoicouviewEnabled()) return true;
         if ("nav_show_home".equals(navKey)) return isHomeTabShown();
         if ("nav_show_direct".equals(navKey) && isQuoicouviewEnabled()) return true;
         return getBlocked(navKey, navDefault(navKey));
