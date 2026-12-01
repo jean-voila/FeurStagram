@@ -6,6 +6,15 @@ All notable changes to Feurstagram should be documented in this file.
 
 Nothing yet.
 
+## v457-0-0-55-73
+
+### Changed
+
+- Updated to Instagram 457.0.0.55.73 with the existing patch set. Notes and
+  Quoicouview now locate the inbox adapter independently of its row-definition
+  registry. Quoicouview also resolves the remaining Reels-second navigation
+  variant and follows the Home-tab check used by the story camera panel.
+
 ## v456-0-0-53-78
 
 ### Added

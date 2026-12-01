@@ -197,9 +197,10 @@ public final class UpdateChecker implements Runnable {
             if (newer) {
                 // The automatic page comes up at most once a day; the dot stays.
                 if (!manual && !isPromptDue()) return;
-                final String apkUrl = extractApkUrl(body, isCloneBuild());
+                final boolean devBuild = "com.instagram.android.feurstagram.dev".equals(context.getPackageName());
+                final String apkUrl = devBuild ? null : extractApkUrl(body, isCloneBuild());
                 final String notes = extractReleaseBody(body);
-                final long size = extractApkSize(body, isCloneBuild());
+                final long size = apkUrl == null ? 0 : extractApkSize(body, isCloneBuild());
                 ui.post(() -> {
                     Context target = manual ? context : foregroundActivity.get();
                     if (target instanceof Activity

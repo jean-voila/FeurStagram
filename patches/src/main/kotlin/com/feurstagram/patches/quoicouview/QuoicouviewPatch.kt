@@ -34,13 +34,12 @@ private const val ROW = "Lcom/feurstagram/extension/StoriesTrayRow;"
 private const val ROW_MODEL = "Lcom/feurstagram/extension/StoriesTrayRow\$Model;"
 private const val ROW_HOLDER = "Lcom/feurstagram/extension/StoriesTrayRow\$Holder;"
 
-// Instagram's list adapter ("IgRecyclerViewAdapter", the name survives in a
-// diagnostics string of its constructor). It is built from a builder holding
-// its row types ("item definitions"), and the inbox is one of them.
+// Match the adapter's own diagnostic. The mDefinitions diagnostic moved into
+// a separate registry in 457, while the adapter still logs under its own name.
 internal object IgRecyclerViewAdapterFingerprint : Fingerprint(
-    name = "<init>",
-    strings = listOf("IgRecyclerViewAdapter.mDefinitions"),
-    custom = { method, _ -> method.parameterTypes.size == 1 },
+    returnType = "V",
+    strings = listOf("IgRecyclerViewAdapter"),
+    custom = { method, _ -> method.params.size == 3 && method.params.last() == "I" },
 )
 
 // The stories tray's tap handler: before opening the viewer it checks that the
@@ -112,7 +111,7 @@ internal object TabHostCreateFingerprint : Fingerprint(
 // The enum of the main navigation's variants, by its constants' names.
 internal object NavigationVariantFingerprint : Fingerprint(
     name = "<clinit>",
-    strings = listOf("NO_OVERRIDE", "REELS_SECOND", "FORCE_OPT_OUT"),
+    strings = listOf("NO_OVERRIDE", "HOMECOMING", "REELS_SECOND_OPT_IN"),
 )
 
 private const val SWIPE_CONTAINER = "Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;"
@@ -138,20 +137,10 @@ val quoicouviewPatch = bytecodePatch(
     execute {
         // --- The adapter, its builder, its row-type and model API -------------------
 
-        val adapterInit = IgRecyclerViewAdapterFingerprint.method
+        val adapterInit = igAdapterConstructor()
         val adapterType = IgRecyclerViewAdapterFingerprint.classDef.type
         val builderType = adapterInit.params.single()
-        val builder = classDefBy(builderType)
-
-        // builder.add(definition): the one single-argument void method taking an
-        // Instagram type (its sibling takes a java.util.Collection, the
-        // constructor a LayoutInflater).
-        val addDefinition = builder.methods.singleOrNull {
-            it.name != "<init>" && it.returnType == "V" && it.parameterTypes.size == 1 &&
-                it.parameterTypes[0].toString().let { type ->
-                    !type.startsWith("Ljava/") && !type.startsWith("Landroid/")
-                }
-        } ?: throw PatchException("Adapter builder has no add-definition method")
+        val addDefinition = igAdapterAddDefinition(builderType)
         val definitionType = addDefinition.params.single()
         val definition = classDefBy(definitionType)
 
@@ -274,7 +263,7 @@ val quoicouviewPatch = bytecodePatch(
 
         // Every check of the navigation variant starts from the override it reads
         // first (a developer option): while the mode is on, that override says
-        // REELS_SECOND, the variant with the pager and a Messages tab.
+        // the Reels-second variant, with the pager and a Messages tab.
         val variantType = NavigationVariantFingerprint.classDef.type
         val variantOverrides = mutableListOf<Pair<String, Method>>()
         classDefForEach { classDef ->
@@ -717,9 +706,15 @@ val quoicouviewPatch = bytecodePatch(
             it.name == swipeAllowedName && it.parameterTypes.isEmpty() && it.returnType == "Z"
         }
 
-        // The Home tab argument is usually loaded right before the check; since
-        // 456.0.0.53 the inlined panel update reuses a register loaded much earlier,
-        // so the last write to that register is looked up instead.
+        // The inlined panel update can reuse a tab loaded much earlier. In 457
+        // a separate branch uses the same register for a boolean before jumping
+        // back to load the tab, so only consider writes of object references.
+        val objectLoads = setOf(
+            Opcode.SGET_OBJECT, Opcode.IGET_OBJECT, Opcode.AGET_OBJECT, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+            Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS,
+            Opcode.NEW_INSTANCE, Opcode.NEW_ARRAY, Opcode.MOVE_EXCEPTION,
+        )
         fun homeChecks(method: MutableMethod) = method.instructions.filter { instruction ->
             val index = instruction.location.index
             instruction.opcode == Opcode.INVOKE_VIRTUAL && index > 0 &&
@@ -728,7 +723,7 @@ val quoicouviewPatch = bytecodePatch(
                 } == true && run {
                     val tab = (instruction as FiveRegisterInstruction).registerD
                     val load = (index - 1 downTo 0).map { method.instructions[it] }.firstOrNull {
-                        it.opcode.setsRegister() && it is OneRegisterInstruction && it.registerA == tab
+                        it.opcode in objectLoads && it is OneRegisterInstruction && it.registerA == tab
                     }
                     load != null && load.opcode == Opcode.SGET_OBJECT &&
                         (load as ReferenceInstruction).reference.toString() == homeTab.toString()
@@ -880,14 +875,23 @@ internal fun app.morphe.patcher.patch.BytecodePatchContext.igAdapterApply(): Mut
     throw PatchException("Cyclic adapter update delegation")
 }
 
-/** The list-model interface of the adapter's row types. */
-internal fun app.morphe.patcher.patch.BytecodePatchContext.igListModelType(): String {
-    val definitionType = classDefBy(IgRecyclerViewAdapterFingerprint.method.params.single()).methods.singleOrNull {
+private fun app.morphe.patcher.patch.BytecodePatchContext.igAdapterConstructor(): MutableMethod =
+    mutableClassDefBy(IgRecyclerViewAdapterFingerprint.classDef.type).methods.singleOrNull {
+        it.name == "<init>" && it.params.size == 1
+    } ?: throw PatchException("Adapter has no builder constructor")
+
+/** The builder's add(definition) method, alongside its Collection overload. */
+private fun app.morphe.patcher.patch.BytecodePatchContext.igAdapterAddDefinition(builderType: String): Method =
+    classDefBy(builderType).methods.singleOrNull {
         it.name != "<init>" && it.returnType == "V" && it.parameterTypes.size == 1 &&
             it.parameterTypes[0].toString().let { type ->
                 !type.startsWith("Ljava/") && !type.startsWith("Landroid/")
             }
-    }?.params?.single() ?: throw PatchException("Adapter builder has no add-definition method")
+    } ?: throw PatchException("Adapter builder has no add-definition method")
+
+/** The list-model interface of the adapter's row types. */
+internal fun app.morphe.patcher.patch.BytecodePatchContext.igListModelType(): String {
+    val definitionType = igAdapterAddDefinition(igAdapterConstructor().params.single()).params.single()
     val definition = classDefBy(definitionType)
     val holderType = definition.methods.singleOrNull {
         it.params == listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;")

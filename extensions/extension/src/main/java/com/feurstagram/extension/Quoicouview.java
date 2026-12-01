@@ -375,7 +375,13 @@ public final class Quoicouview {
         if (!forced) return null;
         if (sForcedVariant == null) {
             for (Object variant : variants.getEnumConstants()) {
-                if ("REELS_SECOND".equals(((Enum<?>) variant).name())) sForcedVariant = variant;
+                String name = ((Enum<?>) variant).name();
+                if ("REELS_SECOND".equals(name)) {
+                    sForcedVariant = variant;
+                    break;
+                }
+                // Instagram 457 keeps only the opt-in variant.
+                if ("REELS_SECOND_OPT_IN".equals(name)) sForcedVariant = variant;
             }
         }
         return sForcedVariant;
