@@ -157,6 +157,10 @@ final class JsonContentFilter {
             case "suggestions": case "suggested_accounts": case "ranked_items":
             case "results": case "ads": case "ad_items": case "edges":
             case "blend_items":
+            // /feed/reels_tray/ streams the tray in chunks: the reels left to load
+            // are listed here, and with "tray" emptied but this list kept, the
+            // tray waits on them behind a spinner that never stops.
+            case "remaining_reel_ids_to_fetch":
             // /api/v1/ads/async_ads/: the ads Instagram injects client-side
             // between Reels and Stories, and the promoted units sent with them.
             case "ad_media_items": case "netego_media_items": return true;
