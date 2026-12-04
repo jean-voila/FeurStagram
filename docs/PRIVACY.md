@@ -34,6 +34,13 @@ cancelled on the phone. The switch can be turned
 off at any time, including under the permanent lock, which restores Instagram's own
 telemetry.
 
+**Shared links are cleaned on request.** With *Strip link tracking* on
+(Settings → Privacy, off by default), the tracking parameters Instagram adds to a
+shared post, Reel, profile, story, audio, live or location link (`igsh`, `utm_*`,
+`fbclid`, …) are removed before the URL reaches the clipboard or another app. The
+parameters that select content, such as `img_index` and `comment_id`, are kept. The
+rewrite happens locally; no link is sent anywhere by Feurstagram.
+
 Hidden content still consumes API data; CDN assets for removed media are not fetched
 just to simulate viewing them. No synthetic views, interactions or periodic traffic
 are generated. The optional Following-only feed still changes the pagination header
