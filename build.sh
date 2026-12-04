@@ -2,11 +2,12 @@
 #
 # Feurstagram build pipeline.
 #
-#   ./build.sh <instagram.apk|.apkm|.xapk|.apks> [--clone] [--install] [--debug]
+#   ./build.sh <instagram.apk|.apkm|.xapk|.apks> [--clone | --dev] [--install] [--debug]
 #
 # Builds the patch bundle (.mpp) from the Gradle project, then applies it to the
 # given Instagram APK with the local Morphe CLI, producing ./feurstagram.apk.
 #   --clone     install side-by-side as a separate package (com.instagram.android.feurstagram)
+#   --dev       produce feurstagram-dev.apk (com.instagram.android.feurstagram.dev)
 #   --install   install the result on the connected ADB device
 #   --debug     enable the Debug bridge patch: the settings become drivable over
 #               ADB broadcasts (see extensions/.../DebugBridge.java). Never ship it.
@@ -32,6 +33,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The CLI jar was renamed morphe-cli-* -> morphe-desktop-* upstream at 1.11; accept both.
 CLI="$(ls -t "$DIR"/tools/morphe-cli-*.jar "$DIR"/tools/morphe-desktop-*.jar 2>/dev/null | head -1 || true)"
 OUT="$DIR/feurstagram.apk"
+DEV_PACKAGE="com.instagram.android.feurstagram.dev"
 
 # Morphe's Android Gradle plugin targets JDK 17-21; pin to 21 so the build does
 # not pick up a newer system JDK.
@@ -74,24 +76,47 @@ fi
 
 APK=""
 CLONE=0
+DEV=0
 INSTALL=0
 DEBUG=0
 for arg in "$@"; do
     case "$arg" in
         --clone) CLONE=1 ;;
+        --dev) DEV=1 ;;
         --install) INSTALL=1 ;;
         --debug) DEBUG=1 ;;
-        *) APK="$arg" ;;
+        -*) echo "Error: unknown option: $arg" >&2; exit 1 ;;
+        *)
+            if [ -n "$APK" ]; then
+                echo "Error: expected a single input APK." >&2
+                exit 1
+            fi
+            APK="$arg"
+            ;;
     esac
 done
 
 if [ -z "$APK" ] || [ ! -f "$APK" ]; then
-    echo "usage: ./build.sh <instagram.apk|.apkm|.xapk|.apks> [--clone] [--install] [--debug]" >&2
+    echo "usage: ./build.sh <instagram.apk|.apkm|.xapk|.apks> [--clone | --dev] [--install] [--debug]" >&2
+    exit 1
+fi
+if [ "$CLONE" -eq 1 ] && [ "$DEV" -eq 1 ]; then
+    echo "Error: --clone and --dev are mutually exclusive." >&2
     exit 1
 fi
 if [ -z "$CLI" ]; then
     echo "Error: Morphe CLI not found under tools/ (morphe-cli-*.jar / morphe-desktop-*.jar)." >&2
     exit 1
+fi
+REPORT="$DIR/build/patch-report.json"
+if [ "$DEV" -eq 1 ]; then
+    OUT="$DIR/feurstagram-dev.apk"
+    REPORT="$DIR/build/patch-report-dev.json"
+    AAPT2="$(ls -t "${ANDROID_HOME:-}/build-tools/"*/aapt2 2>/dev/null | head -1 || true)"
+    if [ -z "$AAPT2" ]; then
+        echo "Error: aapt2 is required to verify the development APK (Android SDK build-tools)." >&2
+        exit 1
+    fi
 fi
 
 # A split bundle has to become one universal APK before the patcher can touch it.
@@ -136,10 +161,12 @@ echo "    bundle: $MPP"
 echo "==> [2/3] Applying to $(basename "$APK")"
 # Scratch files are purged by default in the CLI; -r writes a JSON report of each
 # patch step so a fingerprint that stopped matching is visible instead of silent.
-REPORT="$DIR/build/patch-report.json"
 mkdir -p "$DIR/build"
 ARGS=(-jar "$CLI" patch -p "$MPP" -f -r "$REPORT" -o "$OUT")
 [ "$CLONE" -eq 1 ] && ARGS+=(-e "Clone")
+if [ "$DEV" -eq 1 ]; then
+    ARGS+=(-O "packageName=$DEV_PACKAGE" -O "appName=FeurStagram Dev" -e "Clone")
+fi
 [ "$DEBUG" -eq 1 ] && ARGS+=(-e "Debug bridge")
 
 # With a keystore password, defer signing to apksigner (the CLI can't read the
@@ -181,6 +208,14 @@ if [ "$SIGN_WITH_APKSIGNER" -eq 1 ]; then
     rm -f "$OUT.idsig"
     "$APKSIGNER" verify --print-certs "$OUT" 2>/dev/null \
         | grep -i "SHA-256" | head -1 | sed 's/^/    cert /' || true
+fi
+
+if [ "$DEV" -eq 1 ]; then
+    ACTUAL_PACKAGE="$("$AAPT2" dump packagename "$OUT")"
+    if [ "$ACTUAL_PACKAGE" != "$DEV_PACKAGE" ]; then
+        echo "Error: expected development package $DEV_PACKAGE, got $ACTUAL_PACKAGE." >&2
+        exit 1
+    fi
 fi
 
 # Surface which patches actually applied. The CLI aborts on the first failure, so

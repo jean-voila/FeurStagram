@@ -37,6 +37,20 @@ you inspect the patches and avoid trusting a prebuilt APK.
    adb install -r feurstagram.apk
    ```
 
+## Development on a phone
+
+Build and install **FeurStagram Dev** with `--dev --install`.
+
+```sh
+./build.sh instagram.apk --dev --install
+```
+
+`--dev` produces `feurstagram-dev.apk` with the package
+`com.instagram.android.feurstagram.dev` and its own app data and sign-in session.
+Use a dedicated Instagram test account and keep the same signing key across
+builds so `adb install -r` preserves the session. Add `--debug` for the optional
+ADB debug bridge. Update the development app by rebuilding with `--dev`.
+
 ## Signing
 
 The bundle is signed during the build. Set `FEURSTAGRAM_KEYSTORE_PASS` (and

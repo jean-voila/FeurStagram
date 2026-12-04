@@ -30,20 +30,20 @@ import java.util.Map;
  * comes straight back on stdout — no logcat scraping, no screenshots, no taps:
  *
  * <pre>
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.DUMP
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.SET \
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.DUMP
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.SET \
  *     --es key block_ads --ez value true
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.SET \
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.SET \
  *     --es key landing_page --es value search
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.NAV
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.TREE \
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.NAV
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.TREE \
  *     --es id direct_inbox_action_bar --ei depth 3
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.TRACE --ez value true
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.UPDATE
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.WHATSNEW
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.INTRO
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.RESET
- * adb shell am broadcast -p com.instagram.android -a com.feurstagram.debug.RESTART
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.TRACE --ez value true
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.UPDATE
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.WHATSNEW
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.INTRO
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.RESET
+ * adb shell am broadcast -p com.instagram.android.feurstagram.dev -a com.feurstagram.debug.RESTART
  * </pre>
  *
  * The receiver is dynamic, so it only exists while the app process is alive —
