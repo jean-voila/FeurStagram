@@ -1,5 +1,8 @@
 package com.feurstagram.extension;
 
+import android.content.Context;
+import android.content.pm.PackageManager;
+
 /**
  * Popup suppression, invoked from Instagram's own Toast subclass (the rounded
  * pill) right before it reaches the window manager.
@@ -28,6 +31,20 @@ public final class Toasts {
     public static boolean shouldSuppress() {
         try {
             return Config.arePopupsHidden();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Suppress permission nags only while access is denied in Android settings. */
+    public static boolean shouldSuppressPermission(String permission) {
+        try {
+            Context context = Config.getAppContext();
+            return shouldSuppress() && context != null
+                    && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+                    && (!"android.permission.ACCESS_FINE_LOCATION".equals(permission)
+                        || context.checkSelfPermission("android.permission.ACCESS_COARSE_LOCATION")
+                            != PackageManager.PERMISSION_GRANTED);
         } catch (Throwable t) {
             return false;
         }
