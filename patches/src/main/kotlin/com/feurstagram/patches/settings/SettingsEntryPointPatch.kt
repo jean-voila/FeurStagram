@@ -55,6 +55,8 @@ val settingsEntryPointPatch = bytecodePatch(
 
     // The card presenting Quoicouview mode, shown from this entry point, needs its screenshot.
     dependsOn(quoicouviewAssetsPatch)
+    // Its page and card titles are set in the brand typeface.
+    dependsOn(settingsFontPatch)
 
     execute {
         TabBarBinderFingerprint.method.apply {

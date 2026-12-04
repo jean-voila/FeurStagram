@@ -18,14 +18,16 @@ Les logos d’encre et de papier sur leurs fonds opposés offrent un contraste d
 
 ## Typographie
 
-- Le mot-symbole est composé en **Inter Black 900**, à partir de la version statique Inter 4.1. Il utilise le crénage du fichier, un tracking de −35 unités sur 2 048, puis quatre corrections optiques supplémentaires, de −21 pour `Fe`, −23 pour `rS`, et −8 pour `St` et `ta`. Les contours serrés mesurent environ 626,46 × 96. Les glyphes sont des tracés vectoriels éditables dans le composant Sketch.
-- Inter 400 sert aux textes courants, Inter 600 aux légendes et actions, Inter 700 aux titres de section. La référence Sketch utilise Corps 17/26, Légende 14/20 et Titre 22/30. Le style Display Black 50/58 est réservé aux grands titres en dehors du mot-symbole.
+- Une seule famille : **Google Sans Flex**, la police variable de Material 3 Expressive, partagée avec Messenfeur et Spotifeur. Axes utilisés : `wght`, `opsz` et `ROND` (terminaisons arrondies).
+- Le mot-symbole est composé en Google Sans Flex, graisse 780, `ROND 100`, taille optique 144, avec le crénage de la police et une approche de −2 % du corps. Les contours serrés mesurent environ 623,36 × 96. Les glyphes sont des tracés vectoriels éditables dans le composant Sketch, générés par `design/build-identity.py`.
+- Les titres utilisent `ROND 100` : Display 750, Titre 650. Le texte courant utilise `ROND 0` en 400, les légendes et actions 500. La référence Sketch utilise Corps 17/26, Légende 14/20 et Titre 22/30. Le style Display 50/58 est réservé aux grands titres en dehors du mot-symbole.
+- Dans l’app, les titres des pages de réglages, des cartes et des notes de version sont en Google Sans Flex 600, `ROND 100`. Le reste de l’interface garde la police du système.
 - Employer le SVG officiel pour afficher la marque sur le web. Les tracés conservent le crénage et se rendent sans police installée.
 
 ## Géométrie et compositions
 
 - **Symbole.** Carré de 96 × 96, avec un rayon de 22 aux quatre coins. La lentille est centrée en (48, 48). Ses rayons extérieur et intérieur sont de 26 et 14. L’anneau ajouré s’ouvre sur 54°, entre −72° et −18° depuis l’axe horizontal dirigé vers la droite, en coordonnées écran.
-- **Composition horizontale.** Symbole de 96 et mot-symbole de hauteur visible 96. L’écart entre contours est de 36. Dans le module intérieur, le symbole commence à y=2 et le mot-symbole à y=4. Ce décalage optique tient compte du jambage du `g`. Le plan d’export ajoute 24 sur les quatre côtés du module.
+- **Composition horizontale.** Symbole de 96 et mot-symbole de hauteur visible 96. L’écart entre contours est de 36. Le symbole est centré sur la hauteur des capitales, du haut du F à la ligne de base, et non sur la boîte du mot-symbole, qui comprend le jambage du `g` : dans le module de 755,36 × 105,2, le symbole commence à y=0 et le mot-symbole à y≈9,2. Le plan d’export ajoute 24 sur les quatre côtés du module.
 - **Composition carrée.** Plan de 640 × 640. Le symbole de 152 et le mot-symbole de 512 de large partagent l’axe x=320. Leurs bords supérieurs sont y=178 et y=373, avec un écart vertical de 43.
 - **Protection.** Réserver au minimum 24 unités autour du symbole de référence, ou le quart de la hauteur visible du mot-symbole pour les compositions. La marge extérieure du plan carré est déjà comprise. Les icônes de plateforme ont leur propre marge optique.
 - **Échelle.** Espacements de référence 4, 8, 12, 16, 24, 32, 48 et 64. Les contours, l’anneau et les espacements internes se redimensionnent ensemble.

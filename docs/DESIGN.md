@@ -11,7 +11,8 @@ Two hard rules:
 2. **No bundled resources.** Feurstagram is merged into Instagram's APK by a patcher; it
    has no `res/` of its own. Every drawable is a `GradientDrawable` built at runtime, every
    layout is written in code. This is why the tokens below are Java constants rather than
-   a theme.
+   a theme. The two exceptions are assets a patch writes into the APK: the title font and
+   the screenshot of the Quoicouview card.
 
 The whole system lives in **`Settings.java`** — palette, type, shape, buttons, the page
 scaffold and the window plumbing. `UpdateChecker` and `Onboarding` draw from it and add
@@ -85,13 +86,17 @@ backgrounds and the gaps from the child count. Never hand-roll the radii.
 
 ## Type
 
-Roboto (`sans-serif`) only; there is no font asset to bundle. Weight and tracking do the
-expressive work.
+Titles are set in **Google Sans Flex**, the brand typeface shared with Messenfeur and
+Spotifeur: a static instance (weight 600, fully rounded, `ROND 100`) cut to Latin, written by
+`design/export.py` to `patches/src/main/resources/feurstagram/title.ttf` and copied into the
+APK's assets by the settings font patch. `Settings.titleTypeface(context)` loads it once and
+falls back to the system medium sans if it cannot. Everything else is Roboto (`sans-serif`);
+weight and tracking do the expressive work.
 
 | Helper | Size | Weight | Tracking | Used for |
 |---|---|---|---|---|
-| `headline(v)` | 30sp | medium | −0.02 | The title of a full-screen page |
-| `titleLarge(v)` | 22sp | medium | −0.01 | Card titles, section headings in notes |
+| `headline(v)` | 30sp | Google Sans Flex 600 | −0.02 | The title of a full-screen page |
+| `titleLarge(v)` | 22sp | Google Sans Flex 600 | −0.01 | Card titles |
 | `body(v)` | 14sp | regular | 0 | Supporting text, at 1.15 line spacing |
 | section label | 13sp | medium | +0.01 | `ON_SURFACE_VARIANT`, above a group |
 | row label | 16sp | regular | 0 | `ON_SURFACE` |

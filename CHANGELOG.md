@@ -6,6 +6,52 @@ All notable changes to Feurstagram should be documented in this file.
 
 Nothing yet.
 
+## v457-0-0-55-73-1
+
+### Added
+
+- **New official account page.** The previous official Instagram account,
+  @feurstagram_off, was banned on December 4, 2026; the new one is @feurapps.
+  `NewAccountPage` replaces `FollowPrompt` (fresh installs only, linked to the banned
+  account): a full-screen page opened at launch, after updates as well as fresh
+  installs, explaining what happened and that only Feurstagram's own account is
+  concerned. Back does nothing; it closes with "Close" or "Follow @feurapps", and
+  comes back on every launch until one of them is pressed (`new_account_page_done`,
+  committed before the deep link opens). "Follow" opens the profile in the app and
+  defers the remaining launch cards to the next launch so none lands on the profile.
+  It reads only its own key, so installs that had clicked the old follow button
+  (`official_account_follow_clicked`) see it too.
+- **Google Sans Flex in the app.** Page titles, card titles and the headings of the
+  release notes use Google Sans Flex 600, fully rounded (`ROND 100`): a static Latin
+  instance (`patches/src/main/resources/feurstagram/title.ttf`, written by
+  `design/export.py`) that a hidden resource patch, required by the settings entry
+  point, copies into the APK's assets. `Settings.titleTypeface` falls back to the
+  system medium sans if the asset cannot be read.
+
+### Changed
+
+- **Visual identity in Google Sans Flex**, the typeface Messenfeur and Spotifeur use.
+  The wordmark is reset in Google Sans Flex 780, `ROND 100`, optical size 144, −2 %
+  tracking (623.36 × 96 on the reference grid), shaped with HarfBuzz by
+  `design/build-identity.py`; `design/build-identity.js` redraws the Sketch component,
+  lays out the compositions, logos and banners around it and moves the shared text
+  styles. The site loads a Latin cut of the variable font (`google-sans-flex.woff2`,
+  weights 300–900, optical size and roundness kept) instead of Inter, with rounded
+  headings. Banners, Open Graph and GitHub previews, the press kit and the brand
+  guidelines are regenerated. The palette stays monochrome.
+- **Instagram posts.** `design/build-instagram.js` builds `design/sketch/feurstagram-instagram.sketch`:
+  six panels as stories and carousel posts, plus a link story, from the settings
+  screenshots in `design/screens/`. `design/embed-font.py` embeds Google Sans Flex in it.
+- **Home page** laid out like Messenfeur's: centred hero, pill buttons, rounded cards and
+  two large symbols in the background. Discord and Instagram are neutral pills with the
+  service's colour on the icon only. The symbol of the horizontal logo is centred on the
+  capitals.
+- Release revision on the same Instagram base: `ReleaseVersion` maps 457.0.0.55.73 to
+  457.0.0.55.73.1, so v457-0-0-55-73 builds are offered this release and this build
+  does not offer itself again. Instagram's package version is unchanged.
+- README and website point to @feurapps.
+- Instagram base remains **457.0.0.55.73**.
+
 ## v457-0-0-55-73
 
 ### Changed

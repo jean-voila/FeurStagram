@@ -475,30 +475,18 @@ public final class Config {
     }
 
     /**
-     * The package {@code lastUpdateTime} the "follow the official account" card was
-     * last shown for, or 0 if never. Kept so a fresh install that dies before the
-     * card was dismissed does not ask twice for the same install.
+     * Whether the page announcing the new official account has been closed with one
+     * of its buttons. Until then it comes back on every launch.
      */
-    public static long getFollowPromptShownFor() {
-        SharedPreferences prefs = prefs();
-        return prefs == null ? 0L : prefs.getLong("follow_prompt_update_time", 0L);
+    public static boolean isNewAccountPageDone() {
+        return getBlocked("new_account_page_done", false);
     }
 
-    public static void setFollowPromptShownFor(long updateTime) {
+    public static void setNewAccountPageDone() {
         SharedPreferences prefs = prefs();
-        if (prefs == null) return;
-        prefs.edit().putLong("follow_prompt_update_time", updateTime).apply();
-    }
-
-    /** A follow-button click is an installation-wide choice, independent of updates. */
-    public static boolean hasFollowedOfficialAccount() {
-        return getBlocked("official_account_follow_clicked", false);
-    }
-
-    public static void rememberOfficialAccountFollow() {
-        SharedPreferences prefs = prefs();
-        // Persist before opening the deep link, which may immediately stop this activity.
-        if (prefs != null) prefs.edit().putBoolean("official_account_follow_clicked", true).commit();
+        // Committed before the follow button opens the deep link, which may
+        // immediately stop this activity.
+        if (prefs != null) prefs.edit().putBoolean("new_account_page_done", true).commit();
     }
 
     public static void setNeedsRestart() { sNeedsRestart = true; }

@@ -65,7 +65,7 @@
         "downloadUrl": "https://github.com/jean-voila/FeurStagram/releases/latest",
         "screenshot": "https://jean-voila.github.io/FeurStagram/assets/img/after.png",
         "author": { "@type": "Person", "name": "jean-voila", "url": "https://github.com/jean-voila" },
-        "sameAs": ["https://github.com/jean-voila/FeurStagram", "https://www.instagram.com/feurstagram_off/"]
+        "sameAs": ["https://github.com/jean-voila/FeurStagram", "https://www.instagram.com/feurapps/"]
     }, {
         "@context": "https://schema.org",
         "@type": "WebSite",
@@ -79,7 +79,7 @@
         "url": "https://jean-voila.github.io/FeurStagram/fr/",
         "logo": "https://jean-voila.github.io/FeurStagram/assets/brand/app-icon-256.png",
         "email": "feurstagram@gmail.com",
-        "sameAs": ["https://github.com/jean-voila/FeurStagram", "https://www.instagram.com/feurstagram_off/", "https://discord.gg/Z9QvMw8s76"]
+        "sameAs": ["https://github.com/jean-voila/FeurStagram", "https://www.instagram.com/feurapps/", "https://discord.gg/Z9QvMw8s76"]
     }]
     </script>
 
@@ -88,6 +88,10 @@
 </head>
 
 <body>
+    <div class="bg" aria-hidden="true">
+        <svg class="one" viewBox="0 0 96 96"><defs><linearGradient id="bg-shape" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F1F1F"/><stop offset="1" stop-color="#0A0A0A"/></linearGradient></defs><path fill-rule="evenodd" d="M22,0 L74,0 C86.1502645,0 96,9.8497355 96,22 L96,74 C96,86.1502645 86.1502645,96 74,96 L22,96 C9.8497355,96 0,86.1502645 0,74 L0,22 C0,9.8497355 9.8497355,0 22,0 Z M72.7275,39.9656 C76.4422735,51.3985833 71.8348365,63.8875242 61.584951,70.1686465 C51.3350655,76.4497688 38.1156086,74.8851356 29.6152365,66.3847635 C21.1148644,57.8843914 19.5502312,44.6649345 25.8313535,34.415049 C32.1124758,24.1651635 44.6014167,19.5577265 56.0344,23.2725 L52.3262,34.6852 C46.1699784,32.6849404 39.4451663,35.1658697 36.0630253,40.6850386 C32.6808843,46.2042074 33.5233798,53.322375 38.1005024,57.8994976 C42.677625,62.4766202 49.7957926,63.3191157 55.3149614,59.9369747 C60.8341303,56.5548337 63.3150596,49.8300216 61.3148,43.6738 L72.7275,39.9656 Z"/></svg>
+        <svg class="two" viewBox="0 0 96 96"><path fill-rule="evenodd" d="M22,0 L74,0 C86.1502645,0 96,9.8497355 96,22 L96,74 C96,86.1502645 86.1502645,96 74,96 L22,96 C9.8497355,96 0,86.1502645 0,74 L0,22 C0,9.8497355 9.8497355,0 22,0 Z M72.7275,39.9656 C76.4422735,51.3985833 71.8348365,63.8875242 61.584951,70.1686465 C51.3350655,76.4497688 38.1156086,74.8851356 29.6152365,66.3847635 C21.1148644,57.8843914 19.5502312,44.6649345 25.8313535,34.415049 C32.1124758,24.1651635 44.6014167,19.5577265 56.0344,23.2725 L52.3262,34.6852 C46.1699784,32.6849404 39.4451663,35.1658697 36.0630253,40.6850386 C32.6808843,46.2042074 33.5233798,53.322375 38.1005024,57.8994976 C42.677625,62.4766202 49.7957926,63.3191157 55.3149614,59.9369747 C60.8341303,56.5548337 63.3150596,49.8300216 61.3148,43.6738 L72.7275,39.9656 Z"/></svg>
+    </div>
     <main>
         <section class="hero container">
             <h1>
@@ -141,8 +145,8 @@
                 <a href="https://buymeacoffee.com/jean_voila" onclick="gtag('event', 'buy_me_a_coffee_nav');">Offrez-moi un café</a>
             </nav>
             <p class="contact-line">Contact : <a href="mailto:feurstagram@gmail.com">feurstagram@gmail.com</a></p>
-            <div class="discord-cta">
-                <a href="https://discord.gg/Z9QvMw8s76" class="btn btn-discord" id="btn-discord" target="_blank"
+            <div class="community">
+                <a href="https://discord.gg/Z9QvMw8s76" class="btn btn-community btn-discord" id="btn-discord" target="_blank"
                     rel="noopener" onclick="gtag('event', 'join_discord');">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 127.14 96.36" fill="currentColor"
                         aria-hidden="true">
@@ -151,9 +155,7 @@
                     </svg>
                     Rejoindre le Discord
                 </a>
-            </div>
-            <div class="updates-cta">
-                <a href="https://www.instagram.com/feurstagram_off/" class="btn btn-instagram"
+                <a href="https://www.instagram.com/feurapps/" class="btn btn-community btn-instagram"
                     id="btn-instagram-updates" target="_blank" rel="noopener"
                     onclick="gtag('event', 'follow_instagram_updates');">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -161,7 +163,7 @@
                             d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm5.15-2.15a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2z" />
                     </svg>
                     <span class="btn-text">
-                        <span class="btn-main">Suivre @feurstagram_off</span>
+                        <span class="btn-main">Suivre @feurapps</span>
                         <span class="btn-meta">Notre nouveau compte pour suivre les actus</span>
                     </span>
                 </a>

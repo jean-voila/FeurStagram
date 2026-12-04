@@ -1,3 +1,6 @@
+Brotli==1.2.1
 fonttools==4.63.0
 Pillow==12.2.0
 resvg-py==0.5.0
+skia-pathops==0.9.2
+uharfbuzz==0.57.0

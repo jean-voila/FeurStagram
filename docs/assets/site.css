@@ -13,7 +13,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.65;
@@ -62,6 +62,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--text); outline-
 h1 { font-size: clamp(2.1rem, 6vw, 3.1rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 700; margin-bottom: 14px; text-wrap: balance; }
 h2 { font-size: clamp(1.45rem, 3.4vw, 1.85rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; margin: 56px 0 14px; text-wrap: balance; }
 h3 { font-size: 1.15rem; line-height: 1.35; font-weight: 600; margin: 28px 0 8px; }
+h1, h2, h3 { font-variation-settings: 'ROND' 100; }
 p { margin: 0 0 16px; color: var(--text-2); }
 p strong, li strong { color: var(--text); font-weight: 600; }
 ul, ol { margin: 0 0 18px 22px; color: var(--text-2); }

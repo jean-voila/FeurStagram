@@ -14,7 +14,7 @@
   <a href="https://github.com/jean-voila/Feurstagram/releases/latest"><img alt="Download APK, total downloads" src="https://img.shields.io/github/downloads/jean-voila/FeurStagram/total?style=flat-square&label=Download%20APK&color=10a37f"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/jean-voila/Feurstagram?style=flat-square&color=6b7280"></a>
   <a href="https://discord.gg/Z9QvMw8s76"><img alt="Discord" src="https://img.shields.io/badge/discord-community-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
-  <a href="https://www.instagram.com/feurstagram_off/"><img alt="Instagram updates" src="https://img.shields.io/badge/instagram-updates-E4405F?style=flat-square&logo=instagram&logoColor=white"></a>
+  <a href="https://www.instagram.com/feurapps/"><img alt="Instagram updates" src="https://img.shields.io/badge/instagram-updates-E4405F?style=flat-square&logo=instagram&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -117,9 +117,10 @@ is on by default and can be turned off in the Feurstagram settings page
 (Updates section).
 
 There is also a story on **the official Feurstagram** account every time there
-is an update. Feurstagram has moved to a **new account**, @feurstagram_off:
+is an update. The previous account, @feurstagram_off, was banned by Instagram on
+December 4, 2026. The official account is now **@feurapps**:
 
-- https://www.instagram.com/feurstagram_off/
+- https://www.instagram.com/feurapps/
 
 Just follow this account and you will get a new story on each release.
 

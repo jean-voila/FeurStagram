@@ -14,7 +14,6 @@ import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
@@ -680,7 +679,7 @@ public final class UpdateChecker implements Runnable {
             view.setTextColor(heading ? Settings.ON_SURFACE : Settings.ON_SURFACE_VARIANT);
             view.setLineSpacing(0f, 1.15f);
             if (heading) {
-                view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                view.setTypeface(Settings.titleTypeface(context));
                 view.setLetterSpacing(-0.01f);
             }
             view.setPadding(0, Settings.dp(context, heading ? 16 : 6), 0, 0);

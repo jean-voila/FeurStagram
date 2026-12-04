@@ -33,6 +33,12 @@ public class RevisionHarness {
         check(isNewer("456.0.0.1.1", ReleaseVersion.forInstagram(base)));
         check("456.0.0.1.1".equals(ReleaseVersion.forInstagram("456.0.0.1.1")));
         check(ReleaseVersion.forInstagram(null) == null);
+        String current = "457.0.0.55.73";
+        String revision = normalize("v457-0-0-55-73-1");
+        check(isNewer(revision, current)); // v457-0-0-55-73 builds are offered the revision.
+        check(revision.equals(ReleaseVersion.forInstagram(current)));
+        check(!isNewer(revision, ReleaseVersion.forInstagram(current))); // No update loop.
+        check(isNewer("458.0.0.1.1", ReleaseVersion.forInstagram(current)));
         System.out.println("Release revision: old-client discovery, no repeat prompt, next revision and future bases OK");
     }
 }
