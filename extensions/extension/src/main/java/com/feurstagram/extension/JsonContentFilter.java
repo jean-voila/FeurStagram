@@ -12,8 +12,13 @@ import java.util.List;
  */
 final class JsonContentFilter {
     private final boolean adGraphQl;
-    JsonContentFilter() { this(false); }
-    JsonContentFilter(boolean adGraphQl) { this.adGraphQl = adGraphQl; }
+    /** A comment stream: only its comment lists are emptied, the caption stays. */
+    private final boolean commentsOnly;
+    JsonContentFilter() { this(false, false); }
+    JsonContentFilter(boolean adGraphQl, boolean commentsOnly) {
+        this.adGraphQl = adGraphQl;
+        this.commentsOnly = commentsOnly;
+    }
     private final List<Boolean> objects = new ArrayList<>();
     private final List<String> containers = new ArrayList<>();
     private final StringBuilder key = new StringBuilder();
@@ -84,7 +89,8 @@ final class JsonContentFilter {
             containerField = field;
             // Only root delivery lists, never arbitrary nested objects such as
             // challenge, checkpoint, login, error or account-status information.
-            if (objects.size() == 1 && (contentField(field) || (adGraphQl && "data".equals(field)))
+            if (objects.size() == 1 && (commentsOnly ? commentField(field)
+                    : contentField(field) || (adGraphQl && "data".equals(field)))
                     && (c == '[' || c == '{')) {
                 out.write(c); out.write(c == '[' ? ']' : '}');
                 skipDepth = 1;
@@ -157,6 +163,10 @@ final class JsonContentFilter {
             case "suggestions": case "suggested_accounts": case "ranked_items":
             case "results": case "ads": case "ad_items": case "edges":
             case "blend_items":
+            // /feed/reels_tray/ streams the tray in chunks: the reels left to load
+            // are listed here, and with "tray" emptied but this list kept, the
+            // tray waits on them behind a spinner that never stops.
+            case "remaining_reel_ids_to_fetch":
             // /api/v1/ads/async_ads/: the ads Instagram injects client-side
             // between Reels and Stories, and the promoted units sent with them.
             case "ad_media_items": case "netego_media_items": return true;
@@ -164,10 +174,17 @@ final class JsonContentFilter {
         }
     }
 
+    /** The comment lists of {@code /api/v1/media/<id>/stream_comments/} (issue #211). */
+    private static boolean commentField(String name) {
+        return "comments".equals(name) || "preview_comments".equals(name)
+                || "fb_comments".equals(name);
+    }
+
     private static boolean paginationField(String name) {
         return "more_available".equals(name) || "has_more".equals(name)
                 || "has_next_page".equals(name) || "is_more_available".equals(name)
-                || "more_available_ad_media".equals(name);
+                || "more_available_ad_media".equals(name)
+                || "has_more_comments".equals(name) || "has_more_headload_comments".equals(name);
     }
 
     private boolean paginationScope() {

@@ -27,7 +27,7 @@ body:
   - type: input
     id: feurstagram-version
     attributes:
-      label: Feurstagram version or commit
+      label: FeurStagram version or commit
       placeholder: "Example: v1.2.3 or commit hash"
     validations:
       required: false

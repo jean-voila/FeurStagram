@@ -1,13 +1,15 @@
 # Build from source
 
-This guide explains how to build Feurstagram yourself. Building from source lets
+This guide explains how to build FeurStagram yourself. Building from source lets
 you inspect the patches and avoid trusting a prebuilt APK.
 
 ## Requirements
 
 - JDK 21 and the Android SDK (`ANDROID_HOME` set, build-tools installed)
-- A GitHub token with the `read:packages` scope in `~/.gradle/gradle.properties`
-  (used to fetch the patcher dependency):
+- A GitHub token with the `read:packages` scope, used to fetch the patcher
+  dependency. If the [GitHub CLI](https://cli.github.com/) is signed in,
+  `build.sh` uses its token on its own. Otherwise export `GITHUB_TOKEN`, or add it
+  to `~/.gradle/gradle.properties`:
   ```properties
   gpr.user=<your-github-username>
   gpr.key=<token-with-read:packages>
@@ -18,8 +20,8 @@ you inspect the patches and avoid trusting a prebuilt APK.
 
 1. Clone the repository.
    ```sh
-   git clone https://github.com/jean-voila/Feurstagram.git
-   cd Feurstagram
+   git clone https://github.com/jean-voila/FeurStagram.git
+   cd FeurStagram
    ```
 
 2. Build and apply the patches to your Instagram APK.
@@ -64,3 +66,4 @@ keep the same one to reinstall without losing app data.
 - Patches are fingerprint-based, so a new Instagram version usually only needs a
   rebuild.
 - If the build fails, check open issues or create a bug report.
+- [How it works](HOW_IT_WORKS.md) describes each patch and the project structure.

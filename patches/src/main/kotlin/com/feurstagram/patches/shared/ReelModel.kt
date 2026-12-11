@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -24,6 +25,22 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  * getter for a field can be looked up by that name at patch time.
  */
 const val REEL_INTF = "Lcom/instagram/model/reels/ReelResponseItemIntf;"
+const val REEL_ITEM = "Lcom/instagram/model/reels/ReelResponseItem;"
+
+/**
+ * The entry's JSON writer: static (generator, ReelResponseItem)V, reading each field
+ * of the concrete model just before writing it under its name. Instagram 458 moved
+ * the field names of the map serializer below into its string tables; they are
+ * still literals here.
+ */
+internal object ReelJsonWriterFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("reel_type", "seen_ranked_position"),
+    custom = { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == REEL_ITEM
+    },
+)
 
 /** The JSON parser of a story-tray entry. */
 internal object ReelParserFingerprint : Fingerprint(
@@ -55,7 +72,44 @@ internal object ReelSerializerFingerprint : Fingerprint(
  * jumbo form.
  */
 internal fun BytecodePatchContext.reelGetterNames(fields: List<String>): String {
-    val insns = ReelSerializerFingerprint.method.instructions.toList()
+    val fromSerializer = serializerGetterNames(fields)
+    val pairs = fields.mapNotNull { field ->
+        val getter = fromSerializer[field] ?: writerGetterName(field) ?: return@mapNotNull null
+        "$field=$getter"
+    }
+    if (pairs.isEmpty()) throw PatchException("Story tray model: no getters found")
+    return pairs.joinToString(",")
+}
+
+/**
+ * The public, no-argument getter of the concrete model that returns the field the
+ * JSON writer reads just before writing [field], or null.
+ */
+private fun BytecodePatchContext.writerGetterName(field: String): String? {
+    val insns = ReelJsonWriterFingerprint.methodOrNull?.instructions?.toList() ?: return null
+    val at = insns.indexOfFirst {
+        (it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((it as ReferenceInstruction).reference as StringReference).string == field
+    }
+    if (at < 0) return null
+    val source = (at - 1 downTo maxOf(0, at - 4)).firstNotNullOfOrNull { i ->
+        val insn = insns[i]
+        if (insn.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+        ((insn as ReferenceInstruction).reference as FieldReference).takeIf { it.definingClass == REEL_ITEM }
+    } ?: return null
+    return mutableClassDefBy(REEL_ITEM).methods.firstOrNull { method ->
+        AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.isEmpty() && method.returnType == source.type &&
+            method.implementation?.instructions?.any { insn ->
+                insn.opcode == Opcode.IGET_OBJECT &&
+                    ((insn as ReferenceInstruction).reference as FieldReference).name == source.name
+            } == true
+    }?.name
+}
+
+/** field -> getter, read from the map serializer (Instagram 457 and earlier). */
+private fun BytecodePatchContext.serializerGetterNames(fields: List<String>): Map<String, String> {
+    val insns = ReelSerializerFingerprint.methodOrNull?.instructions?.toList() ?: return emptyMap()
     fun isStaticCall(i: Int) = insns[i].opcode == Opcode.INVOKE_STATIC ||
         insns[i].opcode == Opcode.INVOKE_STATIC_RANGE
     fun interfaceGetter(i: Int): MethodReference? {
@@ -76,10 +130,9 @@ internal fun BytecodePatchContext.reelGetterNames(fields: List<String>): String 
         while (end < insns.size && !isStaticCall(end)) end++
         val getter = ((start + 1) until end).firstNotNullOfOrNull { interfaceGetter(it) }
             ?: return@mapNotNull null
-        "$field=${getter.name}"
+        field to getter.name
     }
-    if (pairs.isEmpty()) throw PatchException("Story tray model: no getters found")
-    return pairs.joinToString(",")
+    return pairs.toMap()
 }
 
 /** Rewrite a `static String x()` extension stub to return [value]. */

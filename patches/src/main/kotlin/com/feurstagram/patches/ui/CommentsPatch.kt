@@ -27,6 +27,7 @@ import com.feurstagram.patches.shared.Constants.EXTENSION
 
 private const val COMMENTS = "Lcom/feurstagram/extension/Comments;"
 private const val MEDIA = "Lcom/instagram/feed/media/Media;"
+private const val REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 
 // The state behind a post's action bar; its toString names every flag.
 internal object FeedUfiStateToStringFingerprint : Fingerprint(
@@ -55,7 +56,47 @@ internal object StoryCommentsGetterFingerprint : Fingerprint(
     strings = listOf("story_comments"),
 )
 
+// The media model's JSON writer: it reads each field and writes it under its name.
+// Instagram 458 obfuscated the model and dropped its story_comments getter, so the
+// field is read from here instead.
+internal object MediaJsonWriterFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("story_comments", "product_suggestions"),
+    custom = { method, _ ->
+        method.parameterTypes.size == 3 && method.parameterTypes[2].toString() == "I"
+    },
+)
+
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
+
+/** The List field [writer] reads just before writing it under [name]. */
+private fun Method.listFieldWrittenAs(name: String): FieldReference {
+    val code = implementation!!.instructions.toList()
+    val at = code.indexOfFirst { (it.ref() as? StringReference)?.string == name }
+    if (at < 0) throw PatchException("Media writer lost \"$name\"")
+    return (at - 1 downTo maxOf(0, at - 4)).firstNotNullOfOrNull { i ->
+        (code[i].ref() as? FieldReference)?.takeIf {
+            code[i].opcode == Opcode.IGET_OBJECT && it.type == "Ljava/util/List;"
+        }
+    } ?: throw PatchException("Media writer no longer reads \"$name\" from a field")
+}
+
+/** Return an empty list from the start of a List getter while comments are hidden. */
+private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.emptyWhenHidden() {
+    if (implementation!!.registerCount < 2) throw PatchException("Story comments getter has no free register")
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { }, $COMMENTS->hidden()Z
+            move-result v0
+            if-eqz v0, :instagram
+            invoke-static { }, Ljava/util/Collections;->emptyList()Ljava/util/List;
+            move-result-object v0
+            return-object v0
+        """,
+        ExternalLabel("instagram", getInstruction(0)),
+    )
+}
 
 /** The boolean field a toString appends right after [label]. */
 private fun Method.flagAfterLabel(label: String): FieldReference {
@@ -132,20 +173,23 @@ val commentsPatch = bytecodePatch(
         // Stories: the comments previewed over a story all come from Media's
         // story_comments getter.
         // Its return is a branch target, so the early exit goes first.
-        StoryCommentsGetterFingerprint.method.apply {
-            if (implementation!!.registerCount < 2) throw PatchException("Story comments getter has no free register")
-            addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static { }, $COMMENTS->hidden()Z
-                    move-result v0
-                    if-eqz v0, :instagram
-                    invoke-static { }, Ljava/util/Collections;->emptyList()Ljava/util/List;
-                    move-result-object v0
-                    return-object v0
-                """,
-                ExternalLabel("instagram", getInstruction(0)),
-            )
+        val mediaGetter = StoryCommentsGetterFingerprint.methodOrNull
+        if (mediaGetter != null) {
+            mediaGetter.emptyWhenHidden()
+        } else {
+            // Instagram 458: the story viewer reads the field through ReelItem's
+            // own getter, the only reader outside the model and its codec.
+            val field = MediaJsonWriterFingerprint.method.listFieldWrittenAs("story_comments")
+            val getters = mutableClassDefBy(REEL_ITEM).methods.filter { method ->
+                method.parameterTypes.isEmpty() && method.returnType == "Ljava/util/List;" &&
+                    method.implementation?.instructions?.any { insn ->
+                        insn.opcode == Opcode.IGET_OBJECT && (insn.ref() as? FieldReference)?.let {
+                            it.definingClass == field.definingClass && it.name == field.name
+                        } == true
+                    } == true
+            }
+            if (getters.isEmpty()) throw PatchException("ReelItem no longer reads the story comments")
+            getters.forEach { it.emptyWhenHidden() }
         }
 
         // Reels: the comment button state is one of three objects of a shared

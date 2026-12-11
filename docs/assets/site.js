@@ -1,4 +1,4 @@
-// Shared by every Feurstagram page: loads the release list once (cached for the
+// Shared by every FeurStagram page: loads the release list once (cached for the
 // session), fills in the total download count and points download buttons at the
 // latest APKs. Pages work without it: counts stay hidden, buttons keep their
 // "latest release" link.
@@ -84,4 +84,36 @@
         return summary;
     });
     window.feurstagramReleases.catch(function () { /* offline or rate-limited: leave the static fallbacks */ });
+
+    // Star count next to the download total, on pages that have a slot for it.
+    var starSlots = document.querySelectorAll('[data-stars]');
+    if (starSlots.length) {
+        var STARS_KEY = 'feurstagram-stars-v1';
+        var showStars = function (count) {
+            var lang = document.documentElement.lang || 'en';
+            var formatted = new Intl.NumberFormat(lang).format(count);
+            starSlots.forEach(function (el) { el.textContent = formatted; });
+            document.querySelectorAll('[data-stars-wrap]').forEach(function (el) { el.hidden = false; });
+        };
+        var cachedStars = null;
+        try {
+            var entry = JSON.parse(sessionStorage.getItem(STARS_KEY));
+            if (entry && Date.now() - entry.time < CACHE_MS) cachedStars = entry.count;
+        } catch (e) { }
+        if (cachedStars !== null) {
+            showStars(cachedStars);
+        } else {
+            fetch('https://api.github.com/repos/jean-voila/FeurStagram', { headers: { Accept: 'application/vnd.github+json' } })
+                .then(function (response) {
+                    if (!response.ok) throw new Error('GitHub API ' + response.status);
+                    return response.json();
+                })
+                .then(function (repo) {
+                    if (typeof repo.stargazers_count !== 'number') return;
+                    try { sessionStorage.setItem(STARS_KEY, JSON.stringify({ time: Date.now(), count: repo.stargazers_count })); } catch (e) { }
+                    showStars(repo.stargazers_count);
+                })
+                .catch(function () { /* offline or rate-limited: the slot stays hidden */ });
+        }
+    }
 })();

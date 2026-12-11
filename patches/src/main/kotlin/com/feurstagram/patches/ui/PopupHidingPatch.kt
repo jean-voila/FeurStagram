@@ -24,6 +24,18 @@ internal object IgToastShowFingerprint : Fingerprint(
     custom = { _, classDef -> classDef.superclass == "Landroid/widget/Toast;" },
 )
 
+private object ContactsPromptFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/lang/Integer;", "Z", "Z", "Z"),
+    strings = listOf("ci_modal_impression"),
+)
+
+private object LocationPermissionKitFingerprint : Fingerprint(
+    definingClass = "Lcom/instagram/location/impl/LocationPluginImpl;",
+    name = "shouldUseDevicePermissionKit",
+    returnType = "Z",
+)
+
 @Suppress("unused")
 val popupHidingPatch = bytecodePatch(
     name = "Popup hiding",
@@ -36,6 +48,29 @@ val popupHidingPatch = bytecodePatch(
     extendWith(EXTENSION)
 
     execute {
+        // Keep location's normal permission request and callbacks; bypass only its extra pre-prompt.
+        listOf(
+            ContactsPromptFingerprint.method to "android.permission.READ_CONTACTS",
+            LocationPermissionKitFingerprint.method to "android.permission.ACCESS_FINE_LOCATION",
+        ).forEach { (method, permission) ->
+            if ((method.implementation?.registerCount ?: 0) <= method.parameterTypes.size + 1) {
+                throw PatchException("Permission prompt has no free register")
+            }
+            val suppressed = if (method.returnType == "V") "return-void" else "const/4 v0, 0\nreturn v0"
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    const-string v0, "$permission"
+                    invoke-static { v0 }, $TOASTS_CLASS->shouldSuppressPermission(Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :show
+                    $suppressed
+                    :show
+                    nop
+                """,
+            )
+        }
+
         IgToastShowFingerprint.method.apply {
             val registerCount = implementation?.registerCount
                 ?: throw PatchException("Instagram's toast show() has no implementation")

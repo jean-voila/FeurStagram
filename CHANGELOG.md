@@ -6,6 +6,64 @@ All notable changes to Feurstagram should be documented in this file.
 
 Nothing yet.
 
+## v458-0-0-58-163
+
+### Added
+
+- **Star button on the Support page.** *Support* gains a "Star FeurStagram on GitHub"
+  button, below the two donation buttons, that opens the repository.
+
+- **Recurring permission prompts hidden** (#200, #205 by @nodiz). With *Instagram
+  popups* hidden, Instagram's contacts import modal and its extra location pre-prompt
+  are skipped while the permission is denied in Android settings (approximate
+  location counts as granted). `PopupHidingPatch` hooks the modal (fingerprinted on
+  `ci_modal_impression`) and `LocationPluginImpl.shouldUseDevicePermissionKit`;
+  Android's own permission request and its callbacks are untouched.
+
+### Fixed
+
+- **Comments in a reel's caption sheet** (#211). With *Comments* blocked, tapping a
+  reel's description still listed its comments: the caption sheet loads them with the
+  caption from `/api/v1/media/<id>/stream_comments/`, which the comment-list block
+  (`/comments/`) did not cover. That response now has its `comments`,
+  `preview_comments` and `fb_comments` lists emptied (`JsonContentFilter`'s
+  comments-only mode) and its `has_more_*comments` flags cleared, so the caption stays.
+- **Endless spinner in the story tray with Stories hidden** (#209 by @gladykov). The
+  `/feed/reels_tray/` filter also empties `remaining_reel_ids_to_fetch`, which kept
+  the tray waiting on reels it never loads.
+- **Home icon during an unlock session** (#203 by @jekuper). `Config.isHomeTabShown()`
+  consults the timer, so a hidden Home icon comes back while a session unlocks the
+  Home feed, for the bar, the Back history and the landing page alike.
+
+### Changed
+
+- **Updated to Instagram 458.0.0.58.163.** Instagram 458 obfuscated its media model
+  (`com/instagram/feed/media/Media`, now `LX/05uN`) and dropped its `story_comments`
+  getter. *Feed item filtering* reads the model type from the codec's
+  `Media:null_pointer_exception` helpers instead of hardcoding it. *Comments* finds the
+  story comments field in the media JSON writer and hooks the `ReelItem` getter that
+  reads it (the 457 getter is still used when present). The story-tray serializer no
+  longer carries `reel_type` as a literal: `reelGetterNames` falls back to the
+  `ReelResponseItem` JSON writer and the public getter of the field it writes
+  (`D7W` on 458).
+- **Update reminder.** The "Update available" page comes up once per release instead
+  of once a day. Closed without updating, that release is then announced every
+  second launch (cold start or return to the app) by a centred card with the
+  release's notes, *Later* and *Update*. Code fences in release notes are no longer
+  shown as text. `update_dismissed_tag` and `update_reminder_launches` replace
+  `update_prompt_day`.
+- **README split.** The README keeps what users need (what is blocked, settings,
+  installation, safety); the technical sections (patch internals, filtered request
+  paths, project structure, debugging) moved to `docs/HOW_IT_WORKS.md`. The view
+  counter badge is gone; a stars badge and a star-history chart are added.
+- **Brand spelling.** README, docs, issue templates and site pages write the name
+  FeurStagram, as the brand guidelines ask, and link to `jean-voila/FeurStagram`.
+- **Site.** The home page shows the GitHub star count next to the download total
+  (EN and FR). Its "Documented behaviour" card no longer says Instagram's telemetry
+  stays enabled: it has been blocked by default since v456-0-0-53-78.
+- **Build guide.** `docs/BUILD_FROM_SOURCE.md` says that `build.sh` uses the GitHub
+  CLI token when no `gpr.key` is set.
+
 ## v457-0-0-55-73-1
 
 ### Added

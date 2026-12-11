@@ -12,6 +12,9 @@ package com.feurstagram.extension;
  *   previews over a story and the viewer's comment button are turned off.</li>
  *   <li>Direct links and anything else that still asks: the comment list request
  *   ({@code /api/v1/media/<id>/comments/}) is cancelled like a network failure.</li>
+ *   <li>The caption sheet a reel's description opens loads the caption with the
+ *   comments ({@code /api/v1/media/<id>/stream_comments/}): its comment lists are
+ *   emptied in the response, so the caption stays (issue #211).</li>
  * </ul>
  */
 public final class Comments {
@@ -38,6 +41,12 @@ public final class Comments {
 
     /** The request listing a media's comments. */
     static boolean isCommentList(String path) {
-        return path != null && path.contains("/api/v1/media/") && path.endsWith("/comments/");
+        return path != null && path.contains("/api/v1/media/") && path.endsWith("/comments/")
+                && !path.endsWith("/stream_comments/");
+    }
+
+    /** The caption and comments of a media, loaded together by the caption sheet. */
+    static boolean isCommentStream(String path) {
+        return path != null && path.contains("/api/v1/media/") && path.endsWith("/stream_comments/");
     }
 }

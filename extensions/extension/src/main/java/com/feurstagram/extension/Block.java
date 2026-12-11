@@ -203,7 +203,8 @@ public final class Block {
                 || (Config.isReelsBlocked() && (path.contains("/clips/home/")
                     || path.contains("/clips/discover") || path.contains("/clips/get_blend_medias/")))
                 || (Config.isSuggestedBlocked() && containsAny(path, SUGGESTED))
-                || (Config.isAdsBlocked() && containsAny(path, ADS));
+                || (Config.isAdsBlocked() && containsAny(path, ADS))
+                || (Config.isCommentsBlocked() && Comments.isCommentStream(path));
     }
 
     /**

@@ -719,7 +719,7 @@ public final class Settings {
                 Config.isAutoUpdateEnabled() ? "Automatic check on" : "Automatic check off",
                 () -> pages.open("Updates", "Keep Feurstagram current.", Settings::buildUpdates));
         addSectionRow(context, app, "heart", "Support", "Help keep the project going",
-                () -> pages.open("Support", "Feurstagram is free and open source.", Settings::buildSupport));
+                () -> pages.open("Support", "FeurStagram is free and open source.", Settings::buildSupport));
         sealGroup(context, app);
     }
 
@@ -858,6 +858,11 @@ public final class Settings {
         Button coffee = makeButton(context, "☕  Buy me a coffee", SURFACE_CONTAINER_HIGH, ON_SURFACE, true);
         coffee.setOnClickListener(v -> openUrl(context, "https://buymeacoffee.com/jean_voila"));
         column.addView(coffee, stackedButtonParams(context, 10));
+
+        Button star = makeButton(context, "Star FeurStagram on GitHub", 0, ON_SURFACE, false);
+        star.setBackground(outlined(context, OUTLINE_VARIANT));
+        star.setOnClickListener(v -> openUrl(context, "https://github.com/jean-voila/FeurStagram"));
+        column.addView(star, stackedButtonParams(context, 10));
     }
 
     private static String displaySummary() {

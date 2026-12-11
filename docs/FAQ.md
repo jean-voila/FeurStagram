@@ -1,16 +1,16 @@
 # Frequently Asked Questions
 
-## What is Feurstagram?
+## What is FeurStagram?
 
-Feurstagram is an open-source Android patch for Instagram that removes distracting features such as feed, Reels, Explore and ads while keeping useful features like DMs, stories, profiles, search and notifications.
+FeurStagram is an open-source Android patch for Instagram that removes distracting features such as feed, Reels, Explore and ads while keeping useful features like DMs, stories, profiles, search and notifications.
 
-## Is Feurstagram affiliated with Instagram or Meta?
+## Is FeurStagram affiliated with Instagram or Meta?
 
-No. Feurstagram is an unofficial community project and is not affiliated with Instagram or Meta.
+No. FeurStagram is an unofficial community project and is not affiliated with Instagram or Meta.
 
-## Does Feurstagram collect my password?
+## Does FeurStagram collect my password?
 
-No. Feurstagram does not collect, store, proxy, or transmit your credentials.
+No. FeurStagram does not collect, store, proxy, or transmit your credentials.
 
 Instagram login still happens through the Instagram app itself.
 
@@ -20,9 +20,9 @@ Yes. Users are encouraged to build the APK themselves using the documented patch
 
 ## Why does Android warn me before installing the APK?
 
-Feurstagram is distributed outside the Google Play Store, so Android may show warnings before installation. This is expected for APKs installed manually.
+FeurStagram is distributed outside the Google Play Store, so Android may show warnings before installation. This is expected for APKs installed manually.
 
-Only install APKs from the official Feurstagram GitHub releases, or build the APK yourself.
+Only install APKs from the official FeurStagram GitHub releases, or build the APK yourself.
 
 ## Classic APK or Clone APK?
 
@@ -34,12 +34,12 @@ Use the clone APK if you want to keep the official Instagram app installed at th
 
 ## Are blocked contents still downloaded?
 
-Instagram still sends its normal API requests. Feurstagram filters successful content
+Instagram still sends its normal API requests. FeurStagram filters successful content
 responses after reception so the selected lists stay hidden; this can use more data
 than builds that cancelled those requests. The app does not generate fake views or
 interactions.
 
-## Does Feurstagram block Instagram's telemetry?
+## Does FeurStagram block Instagram's telemetry?
 
 Yes, by default. *Settings → Privacy → Block telemetry* cancels the requests that
 upload Instagram's usage analytics (event batches, experiment logs, the ad pixel of the
@@ -50,7 +50,7 @@ turned off, even with the permanent lock on.
 
 ## Can my Instagram account be banned?
 
-Feurstagram is unofficial and modifies the Instagram Android app. This may violate Instagram's terms of service. Use it at your own risk.
+FeurStagram is unofficial and modifies the Instagram Android app. This may violate Instagram's terms of service. Use it at your own risk.
 
 ## How does the Unlock timer work?
 
@@ -62,12 +62,12 @@ Under Permanent lock, you can narrow the timer by selecting fewer surfaces, redu
 
 ## Why not use a WebView wrapper?
 
-Feurstagram patches the real Android Instagram app instead of wrapping the website in a WebView. This allows it to keep the native app experience while removing specific distracting features.
+FeurStagram patches the real Android Instagram app instead of wrapping the website in a WebView. This allows it to keep the native app experience while removing specific distracting features.
 
 ## Why not use an accessibility-service blocker?
 
-Accessibility blockers usually react to the interface after it appears. Feurstagram aims to remove or block distracting parts more directly through patches.
+Accessibility blockers usually react to the interface after it appears. FeurStagram aims to remove or block distracting parts more directly through patches.
 
-## Does Feurstagram remove all distractions?
+## Does FeurStagram remove all distractions?
 
 The goal is to remove the most addictive parts while keeping useful social features. Some features may change or break when Instagram updates its app.
