@@ -398,16 +398,9 @@ public final class Config {
     /** Snapshot every lockable toggle's current value for the permanent lock. */
     public static void captureBaseline() {
         HashMap<String, Boolean> baseline = new HashMap<>();
-        baseline.put("block_feed", storedBlocked("block_feed"));
-        baseline.put("block_explore", storedBlocked("block_explore"));
-        baseline.put("block_reels", storedBlocked("block_reels"));
-        baseline.put("block_friends_lane", storedBlocked("block_friends_lane"));
-        baseline.put("block_stories", storedBlocked("block_stories"));
-        baseline.put("block_instants", storedBlocked("block_instants"));
-        baseline.put("block_notes", storedBlocked("block_notes"));
-        baseline.put("block_suggested", storedBlocked("block_suggested"));
-        baseline.put("block_ads", storedBlocked("block_ads"));
-        baseline.put("block_comments", storedBlocked("block_comments"));
+        for (String key : SURFACE_DEFAULTS.keySet()) {
+            baseline.put(key, storedBlocked(key));
+        }
         baseline.put("limit_following_feed", isFollowingFeedOnly());
         for (String key : NAV_KEYS) {
             baseline.put(key, getBlocked(key, navDefault(key)));
