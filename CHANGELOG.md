@@ -4,7 +4,20 @@ All notable changes to Feurstagram should be documented in this file.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **AI blocked** (part of #217). A new "AI" switch under Blocked surfaces, on by default.
+  It hides Meta AI in these places:
+  - Profile: the Muse button at the top.
+  - Search tab bar: the hint says "Search" instead of "Search with Meta AI".
+  - Below the Search tab bar: the Meta AI answer above the results is removed.
+  - Messages search bar: the hint says "Search" instead of "Search or ask Meta AI".
+  - Below the Messages search bar: the "Ask Meta AI" section is removed.
+  - Messages search bar: the Meta AI icon becomes a plain search icon. The blue arrow,
+    which sent your text to the Meta AI chatbot, is hidden. Search itself works as before.
+
+  The new "Search" hints follow the app language. Turning the switch off brings everything
+  back.
 
 ## v458-0-0-58-163
 

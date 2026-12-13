@@ -166,6 +166,7 @@ combination.
 | **Ads** (feed, Reels, Stories) | Blocked | Yes | Response filtering + feed-parse filtering |
 | **Comments** (posts, Reels, stories) | Visible | Yes | UI state hooks + comment-list request cancelled |
 | **Threads button (profile header)** | Hidden | Yes | View visibility hidden |
+| **AI** (Muse button, Meta AI in Search and in the Messages search) | Hidden | Yes | View visibility hidden + rows removed from search results + search bar hints replaced |
 | **Analytics & telemetry** | Blocked | Yes (stays reversible under the permanent lock) | Upload requests cancelled |
 | **Shopping / commerce preloads** | Native | No | Instagram requests preserved |
 
@@ -204,8 +205,11 @@ window, with a back arrow; Back returns to the overview. The sections are:
   right, as on Home. A card presents it once after the update, with a screenshot.
 
 - **Blocked surfaces** — toggles for Home Feed, Explore, Reels, Stories,
-  Suggested accounts, Ads, Comments, Instants, Notes, the notifications button and the
-  Threads button of the profile header. *Comments* (off by default) removes comment
+  Suggested accounts, Ads, Comments, Instants, Notes, the notifications button, the
+  Threads button of the profile header and AI (the Muse button of the profile header,
+  Meta AI's answers above search results, the "Ask Meta AI" section of the Messages
+  search, Meta AI's mention in both search bars, and in the Messages search bar the
+  Meta AI button, which becomes a plain search icon, and the send-to-Meta-AI button). *Comments* (off by default) removes comment
   buttons, counts, "View all comments" lines, the "Add a comment…" bar, the comment
   previews over stories and the story viewer's comment button; a direct link to
   comments opens the post without them.

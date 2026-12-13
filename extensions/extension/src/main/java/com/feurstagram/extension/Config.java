@@ -109,6 +109,7 @@ public final class Config {
                 {"block_comments", "false"},
                 {"block_notifications", "false"},
                 {"block_threads", "true"},
+                {"block_ai", "true"},
         };
         for (String[] entry : defaults) SURFACE_DEFAULTS.put(entry[0], entry[1]);
     }
@@ -267,6 +268,14 @@ public final class Config {
 
     /** Whether the Threads button in the profile header is hidden. On by default. */
     public static boolean isThreadsButtonBlocked() { return effective("block_threads"); }
+
+    /**
+     * Whether Meta's AI is hidden: the Muse button in the profile header, the AI
+     * answer above search results, the "Ask Meta AI" section of the Messages search
+     * with the Meta AI button of its bar, and Meta AI's mention in both search bars.
+     * On by default.
+     */
+    public static boolean isAiBlocked() { return effective("block_ai"); }
 
     /**
      * Whether Instagram's popups (its own toasts: "Couldn't refresh feed",
