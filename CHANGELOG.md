@@ -4,7 +4,13 @@ All notable changes to Feurstagram should be documented in this file.
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- **Quoicouview: the notifications button is back in the inbox header** (#220). The
+  feed header's notifications button now has the id `news_tab`, so
+  `Quoicouview.adoptHeart` no longer found it to move it next to *New message*, and
+  the *Notifications button* switch no longer hid it in Home's header. Both now look
+  for `news_tab` as well as `notification`.
 
 ## v458-0-0-58-163
 
