@@ -33,9 +33,10 @@ public final class Hiders {
         // Notifications ("heart") button in the feed header. Opt-in (default visible).
         // Scoped to the feed action bar's right button container: the target view id
         // ("notification") is shared with the unread-DM badge on the Direct tab, so
-        // an unscoped search could hide that badge instead.
+        // an unscoped search could hide that badge instead. The button can also be a
+        // "news_tab" there.
         observer.addOnGlobalLayoutListener(new VisibilityHider(root, "block_notifications",
-                false, false, "action_bar_buttons_container_right", "notification"));
+                false, false, "action_bar_buttons_container_right", "news_tab", "notification"));
         // On large screens that button is a tab of the side rail.
         observer.addOnGlobalLayoutListener(new VisibilityHider(root, "block_notifications",
                 false, false, "ls_nav_bar", "news_tab"));

@@ -536,7 +536,7 @@ public final class Quoicouview {
         if (buttons == null) return;
         View placed = sHeart.get();
         ViewGroup feedButtons = child(window, context, "main_feed_action_bar", "action_bar_buttons_container_right");
-        View heart = feedButtons == null ? null : childById(context, feedButtons, "notification");
+        View heart = feedButtons == null ? null : feedHeart(context, feedButtons);
         if (heart == null) heart = placed;
         if (heart == null || heart.getParent() == buttons) return;
         if (placed != null && placed != heart && placed.getParent() instanceof ViewGroup) {
@@ -547,6 +547,15 @@ public final class Quoicouview {
         buttons.addView(heart, 0);
         sHeart = new WeakReference<>(heart);
         fitHeaderSides(context, buttons);
+    }
+
+    /**
+     * The notifications button in the feed header's end buttons: a
+     * {@code news_tab} or a {@code notification} badge.
+     */
+    private static View feedHeart(Context context, ViewGroup feedButtons) {
+        View heart = childById(context, feedButtons, "news_tab");
+        return heart != null ? heart : childById(context, feedButtons, "notification");
     }
 
     /**
