@@ -6,33 +6,18 @@ All notable changes to Feurstagram should be documented in this file.
 
 ### Added
 
-- **AI blocked** (`block_ai`, on by default, under Blocked surfaces; part of #217). Hides
-  Meta's AI:
-  - the Muse button of the profile header, told by its accessibility label ("Muse", a brand
-    name, left untranslated), like the Threads button (`Hiders.ProfileButtonHider`, which
-    now serves both);
-  - Meta AI's answer above the search results. The results list sizes its rows from its
-    data, so hiding the view left a gap: the new *Meta AI* patch finds the answer's row
-    definition by its `MetaAIHCMDefinitionCreationCount` counter, takes its model class,
-    and `Hiders.onAiListUpdate` takes those rows out of every list update;
-  - "Meta AI" in the Search tab's search box hint, which becomes the box's own
-    accessibility label ("Search", translated by Instagram), or Android's "Search" when
-    the box has none;
-  - the "Ask Meta AI" section of the Messages search (its header and its rows). The patch
-    hooks the static method sorting the results into sections, found as the one telling
-    `DirectSearchMetaAIResponse` and `DirectMessageSearchThread` apart, and
-    `Hiders.withoutAiSearchResults` drops `DirectSearchMetaAIResponse` and
-    `DirectSearchPrompt`: with no rows, Instagram leaves the section out;
-  - "Search or ask Meta AI" in the Messages search bar (Compose, test tag `search_row`):
-    its hint, whether one string resource read from the bar's state or a list shown in
-    turn, becomes Android's "Search", in the app's language (`Hiders.searchBarHint`);
-  - the Meta AI button in the Messages search bar ("Open Meta AI thread"), which
-    `SearchController` puts in place of the bar's search glyph. Before the controller
-    adds the bar to the screen, `Hiders.plainSearchIcon` gives `meta_ai_search_btn` the
-    glyph's icon and takes its tap away, so the bar keeps its layout. The same bar's hint
-    ("Search or ask Meta AI", once the search is open) becomes the box's own label, and
-    the button beside it, which only sends the query to Meta AI ("Send query to Meta AI
-    thread"), is made invisible, keeping its room.
+- **AI blocked** (part of #217). A new "AI" switch under Blocked surfaces, on by default.
+  It hides Meta AI in these places:
+  - Profile: the Muse button at the top.
+  - Search tab bar: the hint says "Search" instead of "Search with Meta AI".
+  - Below the Search tab bar: the Meta AI answer above the results is removed.
+  - Messages search bar: the hint says "Search" instead of "Search or ask Meta AI".
+  - Below the Messages search bar: the "Ask Meta AI" section is removed.
+  - Messages search bar: the Meta AI icon becomes a plain search icon. The blue arrow,
+    which sent your text to the Meta AI chatbot, is hidden. Search itself works as before.
+
+  The new "Search" hints follow the app language. Turning the switch off brings everything
+  back.
 
 ## v458-0-0-58-163
 
