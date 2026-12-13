@@ -664,7 +664,7 @@ public final class Settings {
             "block_feed", "block_explore", "block_reels", "block_friends_lane", "block_stories",
             "block_instants", "block_notes", "block_suggested", "block_ads", "block_comments",
             "block_notifications",
-            "block_threads",
+            "block_threads", "block_ai",
     };
 
     private static void buildOverview(Context context, LinearLayout column, Pages pages) {
@@ -742,6 +742,7 @@ public final class Settings {
             case "block_comments": return "Comments";
             case "block_notifications": return "Notifications button";
             case "block_threads": return "Threads button";
+            case "block_ai": return "AI";
             default: return key;
         }
     }
@@ -1387,6 +1388,7 @@ public final class Settings {
         if (key.equals("block_friends_lane")) return "Hide the Friends tab and its avatars in the Reels header.";
         if (key.equals("block_notifications")) return "Hide the notifications (heart) button in the feed header.";
         if (key.equals("block_threads")) return "Hide the Threads button at the top of your profile.";
+        if (key.equals("block_ai")) return "Hide Muse at the top of your profile, and Meta AI in Search and in the Messages search.";
         if (key.equals("quoicouview_mode")) {
             return "Messages become the main page, with stories on top. Home is turned off.";
         }

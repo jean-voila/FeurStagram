@@ -39,8 +39,14 @@ public final class Hiders {
         // On large screens that button is a tab of the side rail.
         observer.addOnGlobalLayoutListener(new VisibilityHider(root, "block_notifications",
                 false, false, "ls_nav_bar", "news_tab"));
-        // Threads button in the profile header.
-        observer.addOnGlobalLayoutListener(new ThreadsButtonHider(root));
+        // Threads and Muse (Meta's AI agent) buttons in the profile header.
+        observer.addOnGlobalLayoutListener(new ProfileButtonHider(root,
+                Config::isThreadsButtonBlocked, label -> label.contains("Threads")));
+        observer.addOnGlobalLayoutListener(new ProfileButtonHider(root,
+                Config::isAiBlocked, label -> label.trim().equals("Muse")));
+        // Meta AI's answer at the top of the search results: see onAiListUpdate.
+        // Its mention in the search box's hint.
+        observer.addOnGlobalLayoutListener(new SearchHintFixer(root));
         // Bottom-navigation icons, each shown/hidden independently. These use the
         // inverted "nav_show_<tab>" preference (true = shown). Home has its own
         // hider: it carries the settings gesture, so it may only go when another
@@ -164,14 +170,125 @@ public final class Hiders {
     }
 
     /**
+     * Whether a row of a list is Meta AI's answer above the search results. Its
+     * list model is obfuscated, so the Meta AI patch rewrites this body with a
+     * check for it.
+     */
+    static boolean isAiAnswerRow(Object row) {
+        return false;
+    }
+
+    /**
      * Called with every list update an {@code IgRecyclerViewAdapter} applies: takes
      * the Notes tray out when Notes are blocked. Instagram draws that row either
      * around {@code cf_hub_recycler_view} or, on some accounts, with Compose and no
      * resource id at all, so the row itself goes rather than a view (issue #144).
      */
     public static void onListUpdate(Object update) {
+        if (Config.isNotesBlocked()) removeRows(update, Hiders::isNotesRow);
+    }
+
+    /**
+     * Called with every list update an {@code IgRecyclerViewAdapter} applies:
+     * takes Meta AI's answer out of the search results, so the list never makes
+     * room for it.
+     */
+    public static void onAiListUpdate(Object update) {
+        if (Config.isAiBlocked()) removeRows(update, Hiders::isAiAnswerRow);
+    }
+
+    /**
+     * Called with the results of a Messages search before they are sorted into
+     * sections: without Meta AI's answer and prompts, the "Ask Meta AI" section,
+     * which only shows when it has rows, is left out.
+     */
+    public static java.util.List<?> withoutAiSearchResults(java.util.List<?> results) {
         try {
-            if (update == null || !Config.isNotesBlocked()) return;
+            if (results == null || !Config.isAiBlocked()) return results;
+            java.util.List<Object> kept = new java.util.ArrayList<>(results.size());
+            for (Object result : results) {
+                String type = result == null ? "" : result.getClass().getName();
+                if (!type.equals("com.instagram.model.direct.DirectSearchMetaAIResponse")
+                        && !type.equals("com.instagram.model.direct.DirectSearchPrompt")) {
+                    kept.add(result);
+                }
+            }
+            return kept.size() == results.size() ? results : kept;
+        } catch (Throwable ignored) {
+            return results; // the results go through as Instagram sent them
+        }
+    }
+
+    /**
+     * Called with each hint of the Messages search bar ("Search or ask Meta AI"):
+     * Android's "Search", in the app's language, instead.
+     */
+    public static String searchBarHint(String hint) {
+        try {
+            Context context = Config.getAppContext();
+            if (!Config.isAiBlocked() || context == null) return hint;
+            return context.getString(android.R.string.search_go);
+        } catch (Throwable ignored) {
+            return hint;
+        }
+    }
+
+    /**
+     * Called with a search bar as Instagram's search controller adds it to the
+     * screen. A bar showing the Meta AI button is a Meta AI search bar: its hint
+     * ("Search or ask Meta AI") becomes the box's own label ("Search"), the button
+     * sending the query to Meta AI is left as empty room, and the Meta AI button,
+     * which stands where the bar's hidden search glyph would be, gets the glyph's
+     * icon and no longer opens Meta AI, so the bar keeps its layout.
+     */
+    public static void plainSearchIcon(View bar) {
+        try {
+            if (bar == null || !Config.isAiBlocked()) return;
+            Context context = bar.getContext();
+            int buttonId = resolveId(context, "meta_ai_search_btn");
+            View button = buttonId == 0 ? null : bar.findViewById(buttonId);
+            if (!(button instanceof android.widget.ImageView) || button.getVisibility() != View.VISIBLE) return;
+            plainHint(context, bar);
+            // The button beside the bar only sends the query to Meta AI: it goes,
+            // keeping its room so the bar keeps its size.
+            int sendId = resolveId(context, "meta_ai_share_button");
+            View send = sendId == 0 ? null : bar.findViewById(sendId);
+            if (send != null && send.getVisibility() == View.VISIBLE) send.setVisibility(View.INVISIBLE);
+            int glyphId = resolveId(context, "search_bar_glyph");
+            View glyph = glyphId == 0 ? null : bar.findViewById(glyphId);
+            if (!(glyph instanceof android.widget.ImageView)) return;
+            android.widget.ImageView ai = (android.widget.ImageView) button;
+            android.widget.ImageView plain = (android.widget.ImageView) glyph;
+            android.graphics.drawable.Drawable icon = plain.getDrawable();
+            if (icon == null || icon.getConstantState() == null) return;
+            ai.setImageDrawable(icon.getConstantState().newDrawable(context.getResources()).mutate());
+            ai.setImageTintList(plain.getImageTintList());
+            ai.setColorFilter(plain.getColorFilter());
+            ai.setOnClickListener(null);
+            ai.setClickable(false);
+            ai.setContentDescription(null);
+            ai.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        } catch (Throwable ignored) {
+            // the bar stays as Instagram set it
+        }
+    }
+
+    /** The search box's hint: its own accessibility label, or Android's "Search". */
+    private static void plainHint(Context context, View bar) {
+        int boxId = resolveId(context, "search_bar_real_field");
+        View found = boxId == 0 ? null : bar.findViewById(boxId);
+        if (!(found instanceof android.widget.TextView)) return;
+        android.widget.TextView box = (android.widget.TextView) found;
+        CharSequence label = box.getContentDescription();
+        CharSequence hint = box.getHint();
+        box.setHint(label == null || label.length() == 0 || (hint != null && label.toString().equals(hint.toString()))
+                ? context.getString(android.R.string.search_go) : label);
+    }
+
+    /** Takes the rows {@code unwanted} matches out of a list update. */
+    private static void removeRows(Object update, java.util.function.Predicate<Object> unwanted) {
+        try {
+            if (update == null) return;
             java.lang.reflect.Field field = Quoicouview.updateList(update);
             if (field == null) return;
             @SuppressWarnings("unchecked")
@@ -180,7 +297,7 @@ public final class Hiders {
             java.util.List<Object> kept = null;
             for (int i = 0; i < rows.size(); i++) {
                 Object row = rows.get(i);
-                if (isNotesRow(row)) {
+                if (unwanted.test(row)) {
                     if (kept == null) kept = new java.util.ArrayList<>(rows.subList(0, i));
                 } else if (kept != null) {
                     kept.add(row);
@@ -294,25 +411,30 @@ public final class Hiders {
     }
 
     /**
-     * Hides the Threads button of the profile header. It has no id of its own, so
-     * it is the button of the header's right-hand group whose accessibility label
-     * names Threads (a brand name, left untranslated: "Voir le profil sur
-     * Threads", "View profile on Threads"). Only views hidden here are shown again.
+     * Hides buttons of the profile header's right-hand group. They have no id of
+     * their own, so a button is told by its accessibility label: the Threads
+     * button's names Threads ("Voir le profil sur Threads", "View profile on
+     * Threads"), Muse's is "Muse". Both are brand names, left untranslated. Only
+     * views hidden here are shown again.
      */
-    static final class ThreadsButtonHider implements ViewTreeObserver.OnGlobalLayoutListener {
+    static final class ProfileButtonHider implements ViewTreeObserver.OnGlobalLayoutListener {
         private final ViewGroup root;
+        private final java.util.function.BooleanSupplier blocked;
+        private final java.util.function.Predicate<String> label;
         private final java.util.Set<View> hidden =
                 java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
 
-        ThreadsButtonHider(ViewGroup root) {
+        ProfileButtonHider(ViewGroup root, java.util.function.BooleanSupplier blocked,
+                           java.util.function.Predicate<String> label) {
             this.root = root;
+            this.blocked = blocked;
+            this.label = label;
         }
 
         @Override
         public void onGlobalLayout() {
             try {
-                boolean block = Config.isThreadsButtonBlocked();
-                if (!block) {
+                if (!blocked.getAsBoolean()) {
                     for (View view : hidden) view.setVisibility(View.VISIBLE);
                     hidden.clear();
                     return;
@@ -325,13 +447,62 @@ public final class Hiders {
                 ViewGroup buttons = (ViewGroup) group;
                 for (int i = 0; i < buttons.getChildCount(); i++) {
                     View button = buttons.getChildAt(i);
-                    CharSequence label = button.getContentDescription();
-                    if (label != null && label.toString().contains("Threads")
+                    CharSequence description = button.getContentDescription();
+                    if (description != null && label.test(description.toString())
                             && button.getVisibility() != View.GONE) {
                         button.setVisibility(View.GONE);
                         hidden.add(button);
                     }
                 }
+            } catch (Throwable ignored) {
+                // Never let a hider take Instagram down.
+            }
+        }
+    }
+
+    /**
+     * Gives the Search tab's search box a plain "Search" hint instead of "Search
+     * with Meta AI".
+     * The word is the box's own accessibility label, which Instagram translates
+     * with the rest of the app, or Android's "Search" when the box has none. Only
+     * hints changed here are put back.
+     */
+    static final class SearchHintFixer implements ViewTreeObserver.OnGlobalLayoutListener {
+        private final ViewGroup root;
+        private final java.util.Map<android.widget.TextView, CharSequence> changed = new java.util.WeakHashMap<>();
+
+        SearchHintFixer(ViewGroup root) {
+            this.root = root;
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            try {
+                if (!Config.isAiBlocked()) {
+                    for (java.util.Map.Entry<android.widget.TextView, CharSequence> entry : changed.entrySet()) {
+                        entry.getKey().setHint(entry.getValue());
+                    }
+                    changed.clear();
+                    return;
+                }
+                // Only the Search tab's box: it sits in the layout of the hints shown in
+                // turn, while other screens reuse the box's id with hints of their own.
+                Context context = root.getContext();
+                int scopeId = resolveId(context, "action_bar_search_hints_text_layout");
+                int id = resolveId(context, "action_bar_search_edit_text");
+                View window = root.getRootView();
+                View scope = scopeId == 0 || window == null ? null : window.findViewById(scopeId);
+                View found = id == 0 || scope == null ? null : scope.findViewById(id);
+                if (!(found instanceof android.widget.TextView)) return;
+                android.widget.TextView box = (android.widget.TextView) found;
+                CharSequence hint = box.getHint();
+                if (hint == null) return;
+                CharSequence label = box.getContentDescription();
+                String search = label == null || label.length() == 0 || label.toString().equals(hint.toString())
+                        ? box.getContext().getString(android.R.string.search_go) : label.toString();
+                if (hint.toString().equals(search)) return;
+                if (!changed.containsKey(box)) changed.put(box, hint);
+                box.setHint(search);
             } catch (Throwable ignored) {
                 // Never let a hider take Instagram down.
             }
