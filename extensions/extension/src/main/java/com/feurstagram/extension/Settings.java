@@ -821,6 +821,7 @@ public final class Settings {
     private static void buildPrivacy(Context context, LinearLayout column) {
         LinearLayout telemetry = addGroup(context, column);
         addRow(context, telemetry, "Block telemetry", "block_telemetry", Config.isTelemetryBlocked());
+        addRow(context, telemetry, "Open links outside Instagram", "external_links", Config.isExternalLinksEnabled());
         sealGroup(context, telemetry);
 
         LinearLayout ghost = addSection(context, column, "Ghost mode");
@@ -836,6 +837,7 @@ public final class Settings {
             if (Config.getBlocked(key, false)) ghost++;
         }
         return (Config.isTelemetryBlocked() ? "Telemetry blocked" : "Telemetry allowed")
+                + (Config.isExternalLinksEnabled() ? ", links open outside" : "")
                 + (ghost == 0 ? "" : ", ghost mode " + ghost + " of 3");
     }
 
@@ -1377,6 +1379,9 @@ public final class Settings {
         }
         if (key.equals("block_telemetry")) {
             return "Stop the usage analytics Instagram uploads in the background. Sign-in, security checks and messages are not affected. Stays reversible under the permanent lock.";
+        }
+        if (key.equals("external_links")) {
+            return "Open links in their own app or your default browser instead of Instagram's browser.";
         }
         if (key.equals("limit_following_feed")) return "Show only accounts you follow (needs the feed unblocked).";
         if (key.equals("hide_toasts")) return "Hide every Instagram popup, including “couldn’t refresh feed”.";

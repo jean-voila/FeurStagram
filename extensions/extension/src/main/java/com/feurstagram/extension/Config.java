@@ -259,6 +259,13 @@ public final class Config {
     public static boolean isTelemetryBlocked() { return getBlocked("block_telemetry", true); }
 
     /**
+     * Whether links open in the app registered for them, or the default browser,
+     * instead of Instagram's in-app browser ({@link ExternalLinks}). Off by default;
+     * not a surface.
+     */
+    public static boolean isExternalLinksEnabled() { return getBlocked("external_links", false); }
+
+    /**
      * Whether the notifications ("heart") button in the feed header is hidden.
      * Off by default: it's an opt-in distraction cut, and people expect their
      * notifications entry-point to still be there after an update.

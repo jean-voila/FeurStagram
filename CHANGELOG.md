@@ -4,7 +4,13 @@ All notable changes to Feurstagram should be documented in this file.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Open links outside Instagram** (Privacy, off by default, #135): links from DMs,
+  stories, bios and posts open in the app registered for them or the default browser
+  instead of the in-app browser, without the `l.instagram.com` redirect.
+  `ExternalLinksPatch` hooks the launcher they share; Instagram's own pages and
+  launches that wait for a result stay inside.
 
 ## v458-0-0-58-163
 

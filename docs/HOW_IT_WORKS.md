@@ -86,6 +86,17 @@ FeurStagram adds no synthetic views, interactions, heartbeat requests or backgro
 polling. This does not establish why an account was restricted, and does not
 guarantee protection from restrictions.
 
+## External links
+With **Open links outside Instagram** on (off by default, *Privacy* page of the
+settings), a tapped link never reaches the in-app browser. Links share one launcher
+method, matched by its log tag and tracking strings; the patch hands its URL to an
+extension helper first. The helper unwraps Meta's click-tracking redirect
+(`l.instagram.com/?u=…`) and sends the real address to Android as a normal view
+intent, so the app registered for it or the default browser opens. Instagram is then
+told `EXTERNAL_BROWSER`, its own result for that case. Three things keep the in-app
+browser: Instagram's own pages (help, security checks, Accounts Center), launches whose
+caller waits for a result (a checkout), and links no installed app can open.
+
 ## Feed item filtering
 Endpoint selection alone cannot separate ads and "suggested" units that Instagram injects
 **inline** into the Home Feed payload — they arrive inside the normal
