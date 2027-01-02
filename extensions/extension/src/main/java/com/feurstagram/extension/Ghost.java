@@ -25,7 +25,7 @@ public final class Ghost {
 
     public static boolean hideDmSeen() {
         try {
-            return Config.getBlocked("ghost_dm_seen", false);
+            return Toggle.GHOST_DM_SEEN.isOn();
         } catch (Throwable t) {
             return false;
         }
@@ -33,14 +33,14 @@ public final class Ghost {
 
     public static boolean hideTyping() {
         try {
-            return Config.getBlocked("ghost_typing", false);
+            return Toggle.GHOST_TYPING.isOn();
         } catch (Throwable t) {
             return false;
         }
     }
 
     static boolean hideStoryViews() {
-        return Config.getBlocked("ghost_story_views", false);
+        return Toggle.GHOST_STORY_VIEWS.isOn();
     }
 
     /** The request that reports which stories were watched. */

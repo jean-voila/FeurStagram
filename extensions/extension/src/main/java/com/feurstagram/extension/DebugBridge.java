@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
@@ -119,6 +120,32 @@ public final class DebugBridge {
         if (wanted == null || path == null || !path.contains(wanted) || sCaptureLeft <= 0) return false;
         if (--sCaptureLeft == 0) sCapture = null;
         return true;
+    }
+
+    /**
+     * {@code TRACE --ez next true} and {@code CAPTURE --ez next true}: the command
+     * applies from the very start of the next launch instead of now, for what happens
+     * before the receiver exists (the first feed page, the launch requests).
+     */
+    private static String armNext(String key, String value) {
+        SharedPreferences prefs = prefs();
+        if (prefs == null || !prefs.edit().putString(key, value).commit()) return "ERROR not stored";
+        return "armed for the next launch";
+    }
+
+    /** Called once as the settings are first read. Only ever acts in a debuggable build. */
+    static void applyArmed(Context context, SharedPreferences prefs) {
+        if ((context.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        String trace = prefs.getString("debug_next_trace", null);
+        String capture = prefs.getString("debug_next_capture", null);
+        if (trace == null && capture == null) return;
+        prefs.edit().remove("debug_next_trace").remove("debug_next_capture").commit();
+        if (trace != null) sNetworkTrace = true;
+        if (capture != null) {
+            String[] parts = capture.split(" ", 2);
+            sCaptureLeft = Integer.parseInt(parts[0]);
+            sCapture = parts[1];
+        }
     }
 
     private static int sCaptureIndex;
@@ -243,9 +270,13 @@ public final class DebugBridge {
             case "INTRO":
                 return intro();
             case "TRACE":
+                if (intent.getBooleanExtra("next", false)) return armNext("debug_next_trace", "on");
                 sNetworkTrace = intent.getBooleanExtra("value", !sNetworkTrace);
                 return "network trace " + (sNetworkTrace ? "on (logcat -s FeurNet:I)" : "off");
             case "CAPTURE":
+                if (intent.getBooleanExtra("next", false)) {
+                    return armNext("debug_next_capture", intent.getIntExtra("count", 1) + " " + intent.getStringExtra("path"));
+                }
                 sCapture = intent.getStringExtra("path");
                 sCaptureLeft = intent.getIntExtra("count", 1);
                 return sCapture == null ? "capture off" : "capturing next " + sCaptureLeft + " " + sCapture;
@@ -359,7 +390,7 @@ public final class DebugBridge {
             out.append("tab_bar not found\n");
         }
 
-        View pager = root.findViewById(Hiders.resolveId(context, "swipeable_tab_view_pager"));
+        View pager = root.findViewById(Ids.of(context, "swipeable_tab_view_pager"));
         if (pager == null) {
             out.append("pager not found\n");
         } else {
@@ -392,7 +423,7 @@ public final class DebugBridge {
             describe(context, root, 0, depth, out);
             return out.toString();
         }
-        int id = Hiders.resolveId(context, name);
+        int id = Ids.of(context, name);
         if (id == 0) return "ERROR no resource id " + name;
         List<View> found = new ArrayList<>();
         collectById(root, id, found);
@@ -595,7 +626,7 @@ public final class DebugBridge {
         Context context = tabBar.getContext();
         String name = intent.getStringExtra("id");
         if (name == null) return "ERROR missing --es id";
-        int id = Hiders.resolveId(context, name);
+        int id = Ids.of(context, name);
         if (id == 0) return "ERROR no resource id " + name;
         List<View> found = new ArrayList<>();
         collectById(debugRoot(tabBar), id, found);

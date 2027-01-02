@@ -26,6 +26,27 @@ public class Harness {
     static class Request { URI uri; Request(String url) { uri = URI.create(url); } }
     static class Response { int status; Response(int value) { status = value; } }
     static byte[] data(String text) throws Exception { return text.getBytes("UTF-8"); }
+    /** Uploads are cancelled, and the queue emptied, only while telemetry is blocked. */
+    static void telemetry() throws Exception {
+        File queue = new File(new File(java.nio.file.Files.createTempDirectory("feur").toFile(), "app_analytics"), "fflogger");
+        File other = new File(queue.getParentFile().getParentFile(), "files");
+        for (File folder : new File[] {queue, other}) {
+            folder.mkdirs();
+            new File(folder, "FFLogger.sql").createNewFile();
+        }
+        URI upload = URI.create("https://graph.instagram.com/pigeon_nest");
+        Config.block = false;
+        Telemetry.onQueueFolder(queue.getPath());
+        if (Telemetry.dropsEvents() || queue.list().length != 1) throw new AssertionError("telemetry allowed");
+        Block.onRequest(upload);
+        Config.block = true;
+        Telemetry.onQueueFolder(queue.getPath());
+        Telemetry.onQueueFolder(other.getPath());
+        if (!Telemetry.dropsEvents() || queue.list().length != 0) throw new AssertionError("queue kept");
+        if (other.list().length != 1) throw new AssertionError("another folder emptied");
+        try { Block.onRequest(upload); throw new AssertionError("upload sent"); } catch (IOException expected) { }
+        Block.onRequest(URI.create("https://i.instagram.com/api/v1/accounts/login/"));
+    }
     public static void main(String[] args) throws Exception {
         if (args.length > 0) { lifecycle(); return; }
         BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
@@ -97,6 +118,7 @@ public class Harness {
         field.setAccessible(true);
         ResponseFilter.onComplete(b);
         if (!((Map<?,?>) field.get(null)).isEmpty()) throw new AssertionError("active states remain");
+        telemetry();
         System.out.println("HTTP errors, toggles, hosts, telemetry, concurrency and cleanup: OK");
     }
 }
@@ -110,7 +132,7 @@ class ResponseFilterTests(unittest.TestCase):
         cls.build = Path(cls.tmp.name)
         src = ROOT / "extensions/extension/src/main/java/com/feurstagram/extension"
         for name in ("JsonContentFilter.java", "Block.java", "ResponseFilter.java", "LimitFeed.java", "Ghost.java",
-                     "Comments.java"):
+                     "Comments.java", "Telemetry.java", "OpenedReels.java", "Toggle.java"):
             text = (src / name).read_text()
             # Stand in for the two direct field-read bridges resolved by Morphe.
             text = text.replace("static URI requestUri(Object request) { return null; }",
@@ -129,6 +151,10 @@ class ResponseFilterTests(unittest.TestCase):
             "static void recordResponse(String p,int s,long r,long d,int n) { }"
             "static boolean shouldCapture(String p) { return false; }"
             "static void saveCapture(String p,byte[] b) { }}")
+        (cls.build / "Failures.java").write_text("package com.feurstagram.extension; class Failures {"
+            "static void report(String where, Throwable cause) { throw new AssertionError(where, cause); }}")
+        (cls.build / "CacheCleaner.java").write_text("package com.feurstagram.extension; class CacheCleaner {"
+            "static void deleteContents(java.io.File dir) { for (java.io.File f : dir.listFiles()) f.delete(); }}")
         (cls.build / "Log.java").write_text("package android.util; public class Log {"
             "public static int i(String tag,String text) { return 0; }}")
         home = Path(os.environ.get("JAVA_HOME", "/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home"))

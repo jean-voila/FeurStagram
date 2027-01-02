@@ -92,10 +92,9 @@ public final class HiddenTabSwipeSkipper {
             Context context = r.getContext();
             if (context == null) return;
 
-            int pagerId = Hiders.resolveId(context, "swipeable_tab_view_pager");
-            if (pagerId == 0) { detach(); return; }
+            if (Ids.of(context, "swipeable_tab_view_pager") == 0) { detach(); return; }
 
-            View pager = r.getRootView().findViewById(pagerId);
+            View pager = Ids.find(r.getRootView(), "swipeable_tab_view_pager");
             if (pager == null) return; // not laid out yet; keep waiting
 
             ViewGroup tabBar = Hiders.tabBar(r);

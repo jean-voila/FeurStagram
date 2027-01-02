@@ -28,6 +28,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.feurstagram.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import com.feurstagram.patches.shared.Constants.EXTENSION
+import com.feurstagram.patches.shared.addBridge
+import com.feurstagram.patches.shared.methodRef
+import com.feurstagram.patches.shared.params
 
 private const val QUOICOUVIEW = "Lcom/feurstagram/extension/Quoicouview;"
 private const val ROW = "Lcom/feurstagram/extension/StoriesTrayRow;"
@@ -117,10 +120,6 @@ internal object NavigationVariantFingerprint : Fingerprint(
 private const val SWIPE_CONTAINER = "Lcom/instagram/ui/swipenavigation/container/SwipeNavigationContainer;"
 
 private const val EXTENSION_CLASSES = "Lcom/feurstagram/"
-
-internal val Method.params get() = parameterTypes.map { it.toString() }
-
-internal fun methodRef(reference: Any?) = reference as? MethodReference
 
 @Suppress("unused")
 val quoicouviewPatch = bytecodePatch(
@@ -518,8 +517,8 @@ val quoicouviewPatch = bytecodePatch(
             step.instructions.singleOrNull {
                 it.opcode == Opcode.INVOKE_DIRECT_RANGE && methodRef((it as ReferenceInstruction).reference)?.let { ref ->
                     ref.name == "<init>" && ref.parameterTypes.map { p -> p.toString() }.let { params ->
-                        // 9 parameters up to 455, 10 since 456 (one more trailing flag).
-                        params.size in 9..10 && params[1] == "Ljava/lang/Class;" &&
+                        // 9 parameters up to 455, 10 in 456, 13 in 460: flags get added.
+                        params.size >= 9 && params[1] == "Ljava/lang/Class;" &&
                             params.last() == "Z" && params.takeLastWhile { p -> p == "Z" }.size >= 4
                     }
                 } == true
@@ -919,27 +918,4 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.abstractMethods(type: 
     val classDef: ClassDef = classDefBy(type)
     return classDef.methods.filter { AccessFlags.ABSTRACT.isSet(it.accessFlags) } +
         classDef.interfaces.flatMap { abstractMethods(it) }
-}
-
-/** Add a method (public by default) with the given smali body to an extension class. */
-internal fun MutableClass.addBridge(
-    name: String,
-    parameters: List<String>,
-    returnType: String,
-    registers: Int,
-    smali: String,
-    accessFlags: Int = AccessFlags.PUBLIC.value,
-) {
-    methods.add(
-        ImmutableMethod(
-            type,
-            name,
-            parameters.map { ImmutableMethodParameter(it, null, null) },
-            returnType,
-            accessFlags,
-            null,
-            null,
-            MutableMethodImplementation(registers),
-        ).toMutable().apply { addInstructions(0, smali.trimIndent()) },
-    )
 }

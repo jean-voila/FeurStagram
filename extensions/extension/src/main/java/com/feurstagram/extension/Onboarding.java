@@ -189,7 +189,7 @@ public final class Onboarding {
             float centerX = location[0] + homeTab.getWidth() / 2f;
             float centerY = location[1] + homeTab.getHeight() / 2f;
             float radius = Math.max(homeTab.getWidth(), homeTab.getHeight()) / 2f
-                    + Settings.dp(context, 14);
+                    + Ui.dp(context, 14);
 
             Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -388,7 +388,7 @@ public final class Onboarding {
             this.screenCenterX = screenCenterX;
             this.screenCenterY = screenCenterY;
             this.radius = radius;
-            this.pulseSpread = Settings.dp(context, 16);
+            this.pulseSpread = Ui.dp(context, 16);
             this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
 
             // PorterDuff.CLEAR needs an offscreen buffer; a software layer is the
@@ -400,11 +400,11 @@ public final class Onboarding {
             holePaint.setColor(Color.TRANSPARENT);
             holePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
             ringPaint.setStyle(Paint.Style.STROKE);
-            ringPaint.setStrokeWidth(Settings.dp(context, 2));
-            ringPaint.setColor(Settings.PRIMARY);
+            ringPaint.setStrokeWidth(Ui.dp(context, 2));
+            ringPaint.setColor(Ui.PRIMARY);
             pulsePaint.setStyle(Paint.Style.STROKE);
-            pulsePaint.setStrokeWidth(Settings.dp(context, 2));
-            pulsePaint.setColor(Settings.PRIMARY);
+            pulsePaint.setStrokeWidth(Ui.dp(context, 2));
+            pulsePaint.setColor(Ui.PRIMARY);
 
             card = buildCard(context);
             addView(card, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
@@ -412,17 +412,17 @@ public final class Onboarding {
             arrow = new TextView(context);
             arrow.setText("▼");
             arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-            arrow.setTextColor(Settings.PRIMARY);
+            arrow.setTextColor(Ui.PRIMARY);
             addView(arrow, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
             skip = new TextView(context);
             skip.setText("Skip");
             skip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            skip.setTextColor(Settings.ON_SURFACE_VARIANT);
+            skip.setTextColor(Ui.ON_SURFACE_VARIANT);
             skip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            skip.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
-            int skipPadX = Settings.dp(context, 20);
-            int skipPadY = Settings.dp(context, 12);
+            skip.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
+            int skipPadX = Ui.dp(context, 20);
+            int skipPadY = Ui.dp(context, 12);
             skip.setPadding(skipPadX, skipPadY, skipPadX, skipPadY);
             skip.setOnClickListener(v -> {
                 if (onSkip != null) onSkip.run();
@@ -433,21 +433,21 @@ public final class Onboarding {
         private static View buildCard(Context context) {
             LinearLayout column = new LinearLayout(context);
             column.setOrientation(LinearLayout.VERTICAL);
-            column.setBackground(Settings.roundedRect(Settings.SURFACE_CONTAINER, 28, context));
-            int pad = Settings.dp(context, 20);
+            column.setBackground(Ui.roundedRect(Ui.SURFACE_CONTAINER, 28, context));
+            int pad = Ui.dp(context, 20);
             column.setPadding(pad, pad, pad, pad);
 
             TextView title = new TextView(context);
             title.setText("Your settings live here");
-            Settings.titleLarge(title);
+            Ui.titleLarge(title);
             column.addView(title);
 
             TextView body = new TextView(context);
             body.setText("Press and hold the Home button below to open Feurstagram "
                     + "and choose what to block.\n\nTry it now — it's the only way in.");
-            Settings.body(body);
+            Ui.body(body);
             body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-            body.setPadding(0, Settings.dp(context, 10), 0, 0);
+            body.setPadding(0, Ui.dp(context, 10), 0, 0);
             column.addView(body);
 
             return column;
@@ -468,7 +468,7 @@ public final class Onboarding {
             int width = right - left;
             float centerX = localCenterX();
             float centerY = localCenterY();
-            int margin = Settings.dp(getContext(), 24);
+            int margin = Ui.dp(getContext(), 24);
 
             measureChild(card, MeasureSpec.makeMeasureSpec(width - 2 * margin, MeasureSpec.AT_MOST),
                     MeasureSpec.makeMeasureSpec(bottom - top, MeasureSpec.AT_MOST));
@@ -481,20 +481,20 @@ public final class Onboarding {
             // centred on the Home tab (which is at the left end of the tab bar).
             int arrowLeft = clamp((int) (centerX - arrow.getMeasuredWidth() / 2f),
                     margin, width - margin - arrow.getMeasuredWidth());
-            int arrowBottom = (int) (centerY - radius - pulseSpread - Settings.dp(getContext(), 8));
+            int arrowBottom = (int) (centerY - radius - pulseSpread - Ui.dp(getContext(), 8));
             arrow.layout(arrowLeft, arrowBottom - arrow.getMeasuredHeight(),
                     arrowLeft + arrow.getMeasuredWidth(), arrowBottom);
 
             // Card above the arrow, horizontally centred on screen.
             int cardLeft = (width - card.getMeasuredWidth()) / 2;
-            int cardBottom = arrowBottom - arrow.getMeasuredHeight() - Settings.dp(getContext(), 12);
+            int cardBottom = arrowBottom - arrow.getMeasuredHeight() - Ui.dp(getContext(), 12);
             int cardTop = Math.max(margin, cardBottom - card.getMeasuredHeight());
             card.layout(cardLeft, cardTop, cardLeft + card.getMeasuredWidth(),
                     cardTop + card.getMeasuredHeight());
 
             // Skip in the top-right corner, clear of the status bar.
-            int skipTop = Settings.statusBarHeight(getContext()) + Settings.dp(getContext(), 8);
-            int skipRight = width - Settings.dp(getContext(), 12);
+            int skipTop = Ui.statusBarHeight(getContext()) + Ui.dp(getContext(), 8);
+            int skipRight = width - Ui.dp(getContext(), 12);
             skip.layout(skipRight - skip.getMeasuredWidth(), skipTop,
                     skipRight, skipTop + skip.getMeasuredHeight());
         }

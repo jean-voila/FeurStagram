@@ -25,12 +25,12 @@ public final class ResponseFilter {
         int status = responseStatus(response);
         boolean hide = status >= 200 && status < 300 && Block.hidesResponse(uri);
         boolean capture = DebugBridge.shouldCapture(uri == null ? null : uri.getPath());
-        // An opened reel's own request is followed to its end, see Block.awaitOpenedReels.
-        boolean openedReel = uri != null && Block.isOpenedReel(uri);
+        // An opened reel's own request is followed to its end, see OpenedReels.
+        boolean openedReel = uri != null && OpenedReels.isReel(uri);
         if (hide || capture || openedReel || DebugBridge.isNetworkTraceEnabled()) {
             State state = new State(uri, status, hide);
             state.uri = uri;
-            state.waitForOpenedReel = hide && Block.isReelChaining(uri);
+            state.waitForOpenedReel = hide && OpenedReels.isChaining(uri);
             if (capture) state.capture = new java.io.ByteArrayOutputStream();
             RESPONSES.put(dispatcher, state);
         } else {
@@ -43,7 +43,7 @@ public final class ResponseFilter {
         if (state == null || body == null) return body;
         if (state.waitForOpenedReel) {
             state.waitForOpenedReel = false;
-            Block.awaitOpenedReels();
+            OpenedReels.await();
         }
         state.received += body.remaining();
         if (state.capture != null) {
@@ -60,7 +60,7 @@ public final class ResponseFilter {
 
     private static void finish(Object dispatcher, String event) {
         State state = RESPONSES.remove(dispatcher);
-        if (state != null && state.uri != null && Block.isOpenedReel(state.uri)) Block.openedReelDone(state.uri);
+        if (state != null && OpenedReels.isReel(state.uri)) OpenedReels.done(state.uri);
         if (state != null && state.capture != null) DebugBridge.saveCapture(state.path, state.capture.toByteArray());
         if (state != null && "complete".equals(event)) {
             DebugBridge.recordResponse(state.path, state.status, state.received, state.delivered,

@@ -6,6 +6,62 @@ All notable changes to Feurstagram should be documented in this file.
 
 Nothing yet.
 
+## v460-0-0-45-74
+
+### Added
+
+- **AI blocked** (#174, part of #217, by @gladykov in #225). A new *AI* switch under
+  *Blocked surfaces*, on by default, hides the Muse button of the profile, Meta AI's
+  answer and its mention in the Search tab, and the AI sections, hint and button of the
+  Messages search, before and after typing. It also drops the "Try Muse" cards the server sends
+  into the feed.
+- **Open links outside Instagram** (#135, by @Ompyl in #239). Under *Privacy*, off by
+  default: links from DMs, stories, bios and posts open in the app registered for them
+  or the default browser, without the `l.instagram.com` redirect. Instagram's own
+  pages and launches that wait for a result stay inside.
+
+### Fixed
+
+- **Background battery drain and storage reads** (#204, #234). With *Block telemetry*
+  on, the cancelled uploads left every analytics event in Instagram's queue on disk
+  (`app_analytics/`), which grew to several GB and was read over and over. The new
+  *Analytics queue* patch gives each native method that queues events a twin asking
+  `Telemetry.dropsEvents()` first, so nothing is written, and empties what earlier
+  versions left before the queue is opened.
+- **Contacts and location pages coming back** (#232, #236). They are not the dialogs
+  458 handled: the server sends them as "quick promotions" (surface 11483, which opens
+  the `bloks.ig.ndx.ci` and `.ls` screens), on any page, whatever was answered before.
+  `PopupHidingPatch` now filters the list Instagram picks the promotions from: these go
+  while Android denies either permission.
+- **Notifications button in Quoicouview mode** (#220, #237, by @gladykov in #223). The
+  feed header's button is named `news_tab` since 458; it is moved to the inbox header
+  again, and the *Notifications button* switch hides it in Home's header again.
+- **Reels in search and hashtag results** (#238, #179, #141). Results come over GraphQL
+  by the native transport, out of the response filter's reach. With *Reels* blocked,
+  reels are taken out of the response model's media list; accounts and posts stay.
+- **Notifications opening Messages instead of the post** (#212). The landing page no
+  longer applies when a notification, a link or a share started the app.
+- **"Accounts to follow" in Messages** (#159) goes with *Suggested accounts*.
+- **Suggested accounts in the story tray** (#168). The tray filter knew one of the
+  `reel_type` values used for suggestions; it now knows all six.
+- **Permanent lock** (#221 by @LFM57). The *Notifications button* and *Threads button*
+  toggles were missing from the lock's baseline.
+
+### Changed
+
+- **Updated to Instagram 460.0.0.45.74.** The media JSON writer is split into several
+  methods, the HTTP response constructor takes its arguments in another order and the
+  story launch takes three more flags: the three fingerprints no longer depend on it.
+- **Settings declared once.** `Toggle` lists every setting with its key, default, page
+  and wording; `Config`, the settings pages, the permanent lock and the unlock timer
+  read from it. `Settings` is split from `Ui`, the drawing helpers every screen uses.
+- **One layout pass.** The thirteen layout listeners are steps of a single one
+  (`LayoutPasses`), resource ids are looked up once (`Ids`), and the hiders only show
+  again what they hid themselves.
+- **Failures are logged** once each under the `FeurStagram` tag instead of being
+  swallowed: `adb logcat -s FeurStagram`.
+- **build.sh** tries every patch and lists all the broken ones at once.
+
 ## v458-0-0-58-163
 
 ### Added

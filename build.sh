@@ -6,7 +6,8 @@
 #
 # Builds the patch bundle (.mpp) from the Gradle project, then applies it to the
 # given Instagram APK with the local Morphe CLI, producing ./feurstagram.apk.
-#   --clone     install side-by-side as a separate package (com.instagram.android.feurstagram)
+#   --clone     produce feurstagram-clone.apk, a separate package installed side by side
+#               (com.instagram.android.feurstagram)
 #   --dev       produce feurstagram-dev.apk (com.instagram.android.feurstagram.dev)
 #   --install   install the result on the connected ADB device
 #   --debug     enable the Debug bridge patch: the settings become drivable over
@@ -109,6 +110,11 @@ if [ -z "$CLI" ]; then
     exit 1
 fi
 REPORT="$DIR/build/patch-report.json"
+# Each variant has its own output and report, so they can be built side by side.
+if [ "$CLONE" -eq 1 ]; then
+    OUT="$DIR/feurstagram-clone.apk"
+    REPORT="$DIR/build/patch-report-clone.json"
+fi
 if [ "$DEV" -eq 1 ]; then
     OUT="$DIR/feurstagram-dev.apk"
     REPORT="$DIR/build/patch-report-dev.json"
@@ -157,12 +163,15 @@ if [ -z "$MPP" ]; then
     exit 1
 fi
 echo "    bundle: $MPP"
+# Patch from a copy: building another variant meanwhile writes the bundle again.
+BUNDLE="${REPORT%.json}.mpp"
+mkdir -p "$DIR/build"
+cp "$MPP" "$BUNDLE"
 
 echo "==> [2/3] Applying to $(basename "$APK")"
 # Scratch files are purged by default in the CLI; -r writes a JSON report of each
 # patch step so a fingerprint that stopped matching is visible instead of silent.
-mkdir -p "$DIR/build"
-ARGS=(-jar "$CLI" patch -p "$MPP" -f -r "$REPORT" -o "$OUT")
+ARGS=(-jar "$CLI" patch -p "$BUNDLE" -f --continue-on-error -r "$REPORT" -o "$OUT")
 [ "$CLONE" -eq 1 ] && ARGS+=(-e "Clone")
 if [ "$DEV" -eq 1 ]; then
     ARGS+=(-O "packageName=$DEV_PACKAGE" -O "appName=FeurStagram Dev" -e "Clone")
@@ -188,6 +197,21 @@ if [ -n "${FEURSTAGRAM_KEYSTORE_PASS:-}" ]; then
 fi
 ARGS+=("$APK")
 "$JAVA_BIN" "${ARGS[@]}"
+
+# Say which patches applied. --continue-on-error lets the CLI try them all, so a new
+# Instagram version lists everything it broke at once; one failure still fails the
+# build here, before the APK is signed or installed.
+python3 - "$REPORT" <<'EOF'
+import json, sys
+report = json.load(open(sys.argv[1]))
+for patch in report.get("appliedPatches", []):
+    print(f"    ok   {patch.get('name')}")
+failed = report.get("failedPatches", [])
+for failure in failed:
+    reason = (failure.get("reason") or "").split("\n")[0]
+    print(f"    FAIL {(failure.get('patch') or {}).get('name')}: {reason}")
+sys.exit(1 if failed else 0)
+EOF
 
 if [ "$SIGN_WITH_APKSIGNER" -eq 1 ]; then
     echo "    signing with apksigner ($(basename "$KEYSTORE"), alias $KEY_ALIAS)"
@@ -216,20 +240,6 @@ if [ "$DEV" -eq 1 ]; then
         echo "Error: expected development package $DEV_PACKAGE, got $ACTUAL_PACKAGE." >&2
         exit 1
     fi
-fi
-
-# Surface which patches actually applied. The CLI aborts on the first failure, so
-# this is mostly a receipt — but a fingerprint that quietly stopped matching on a
-# new Instagram build is exactly the regression that shipped as issue #117.
-if [ -f "$REPORT" ] && command -v python3 >/dev/null 2>&1; then
-    python3 - "$REPORT" <<'EOF' || true
-import json, sys
-report = json.load(open(sys.argv[1]))
-for patch in report.get("appliedPatches", []):
-    print(f"    ok   {patch.get('name')}")
-for patch in report.get("failedPatches", []):
-    print(f"    FAIL {patch.get('name')}: {patch.get('exception') or patch.get('error') or ''}")
-EOF
 fi
 
 echo "==> [3/3] Output: $OUT"

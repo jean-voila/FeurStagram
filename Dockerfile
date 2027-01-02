@@ -9,7 +9,7 @@
 #        -e GITHUB_TOKEN=<classic PAT with read:packages> -e GITHUB_ACTOR=<you> \
 #        feurstagram-build ./build.sh instagram.apkm --clone
 #
-# The result lands at ./feurstagram.apk.
+# The result lands at ./feurstagram-clone.apk (./feurstagram.apk without --clone).
 # Android's Linux SDK tools are x86-64 binaries. On Apple Silicon, enable
 # amd64 emulation in the container runtime and keep the platform flags above.
 #

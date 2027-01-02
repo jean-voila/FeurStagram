@@ -162,6 +162,6 @@ body:
     id: screenshots
     attributes:
       label: Screenshots, screen recordings, or logs
-      description: Add screenshots, screen recordings, crash logs, or adb logcat output if useful. For FeurStagram logs, try `adb logcat -s "FeurStagram:D"`.
+      description: Add screenshots, screen recordings, crash logs, or adb logcat output if useful. For FeurStagram logs, try `adb logcat -s FeurStagram`.
     validations:
       required: false

@@ -15,7 +15,7 @@ watcher adds a FeurStagram button to the header of the user's own profile (the
 one with the "Create" button on its left), just before the menu button, and puts
 it back on any layout pass where Instagram rebuilt the header; it carries the red
 update dot. It also resolves the
-tab ids via `Resources.getIdentifier(...)`, grabs the Home tab (or the first
+tab ids by name (`Ids`, over `Resources.getIdentifier(...)`), grabs the Home tab (or the first
 visible tab when Home is hidden) once laid out, and installs a long-press
 listener. Either one
 opens a full-screen Material dark page: content toggles plus a landing-page
@@ -70,7 +70,11 @@ chunk boundaries without buffering a full response. Non-success HTTP responses p
 through unchanged. Parse hooks also suppress home feed units and story-tray entries.
 
 ## Telemetry blocking
-With **Block telemetry** on (the default, *Privacy* page of the settings), the
+With **Block telemetry** on (the default, *Privacy* page of the settings),
+Instagram's analytics events are dropped where they would enter its queue on disk
+(`app_analytics/`), and what an earlier version left in that queue is deleted before
+it is opened. Cancelling the uploads alone is not enough: the events then pile up,
+and Instagram reads the growing queue again and again in the background. The
 requests that upload Instagram's usage analytics are cancelled as they start, the
 way a network failure would: the Pigeon/Falco event batches (`/pigeon_nest`,
 `/logging_client_events` on graph.instagram.com and graph.facebook.com), the
@@ -85,6 +89,17 @@ permanent lock. Turning it off restores Instagram's own telemetry.
 FeurStagram adds no synthetic views, interactions, heartbeat requests or background
 polling. This does not establish why an account was restricted, and does not
 guarantee protection from restrictions.
+
+## External links
+With **Open links outside Instagram** on (off by default, *Privacy* page of the
+settings), a tapped link never reaches the in-app browser. Links share one launcher
+method, matched by its log tag and tracking strings; the patch hands its URL to an
+extension helper first. The helper unwraps Meta's click-tracking redirect
+(`l.instagram.com/?u=…`) and sends the real address to Android as a normal view
+intent, so the app registered for it or the default browser opens. Instagram is then
+told `EXTERNAL_BROWSER`, its own result for that case. Three things keep the in-app
+browser: Instagram's own pages (help, security checks, Accounts Center), launches whose
+caller waits for a result (a checkout), and links no installed app can open.
 
 ## Feed item filtering
 Endpoint selection alone cannot separate ads and "suggested" units that Instagram injects
@@ -139,11 +154,29 @@ Instagram's original colour mode through untouched. It hooks the framework
 ## Suggested accounts in the story tray
 
 Suggested accounts mixed into the story tray are not a separate request: they arrive as
-`reel_type: "suggested_user"` entries of the tray response itself. A parse-layer hook drops
+entries of the tray response itself, with a `reel_type` of their own
+(`suggested_user`, `suggested_creator_reel`, …). A parse-layer hook drops
 them when *Suggested accounts* is blocked, the same way feed ads are filtered.
 `/discover/surface_with_su/` is deliberately left alone: the same response carries a
 profile's mutual followers, and the "Mutual" tab of its follower lists never loads once
 the suggestions in it are emptied.
+
+## Reels in search results
+
+Search and hashtag pages are fetched over GraphQL by Instagram's native transport, so
+their responses never cross the response filter. Every reader of such a page's media
+goes through one getter of the response model; with *Reels* blocked, the media whose
+`product_type` is `clips` are left out of what it returns.
+
+## Server-sent promotions
+
+Instagram's server sends "quick promotions" with any page: full-screen pages, sheets,
+cards in the feed, tooltips. They come back whatever was answered before. The list is
+filtered before Instagram picks from it: with *Instagram popups* hidden, the "set up on
+a new device" pages (surface 11483) and the other promotions asking for the contacts or
+the location go while Android denies that access, and with
+*AI* hidden, the ones for Meta's AI. The rest is left alone, since the same channel can
+carry screens that matter to the account.
 
 ## Content response paths
 
@@ -177,6 +210,10 @@ FeurStagram/
 ├── patches/                      # Patches (Kotlin): where to inject, by fingerprint
 │   └── src/main/kotlin/com/feurstagram/patches/
 │       ├── network/              # Response filtering + feed-item filter + following-feed
+│       ├── telemetry/            # Analytics event queue
+│       ├── links/                # Links opened outside Instagram
+│       ├── ui/                   # Comments, Notes, popups, Meta AI
+│       ├── shared/               # Helpers and anchors used by several patches
 │       ├── settings/             # Settings entry points (tab bar) + Back history
 │       ├── quoicouview/          # Stories tray as a row of the Direct inbox
 │       ├── signature/            # Signing-cert trust bypass (deep links)
@@ -185,16 +222,27 @@ FeurStagram/
 │       └── clone/                # Side-by-side package/label rename
 └── extensions/                   # Runtime code (Java), compiled and merged in
     └── .../com/feurstagram/extension/
-        ├── Block.java            # URI blocking rules + feed-item type filter
+        ├── Toggle.java           # Every setting: key, default, page, wording
+        ├── Config.java           # Stored values, permanent lock, what applies now
+        ├── Block.java            # URI blocking rules + feed, tray and inbox filters
+        ├── ResponseFilter.java   # Empties blocked content in responses
+        ├── SearchResults.java    # Reels out of search and hashtag results
+        ├── Telemetry.java        # Analytics uploads and event queue
+        ├── Popups.java           # Toasts and server-sent promotions
+        ├── MetaAi.java           # Meta AI out of search
+        ├── ExternalLinks.java    # Links opened outside the in-app browser
         ├── LimitFeed.java        # Following-feed header rewrite
-        ├── Config.java           # SharedPreferences toggles + permanent lock
-        ├── Settings.java         # Settings dialog
         ├── Display.java          # Window colour-mode control (Force dark / SDR)
+        ├── LayoutPasses.java     # The one layout listener and its steps
+        ├── Ids.java              # Instagram's views by resource name
         ├── Hiders.java           # Nav-tab / Notes / Instants hiders + landing redirect
         ├── HiddenTabSwipeSkipper.java  # Keeps swipes off hidden tabs' pages
         ├── Quoicouview.java      # Quoicouview mode: inbox row hooks + story launch
         ├── StoriesTrayRow.java   # The inbox row type that holds the stories tray
         ├── QuoicouviewIntro.java # One-time card presenting Quoicouview mode
+        ├── Settings.java         # Settings pages
+        ├── Ui.java               # Palette, type, shapes, windows and rows
+        ├── Failures.java         # Logs each hook that fails, once
         ├── DebugBridge.java      # Dev-only ADB bridge over the settings (--debug builds)
         └── UpdateChecker.java    # On-launch GitHub release check
 ```
@@ -209,14 +257,15 @@ before changing or adding any UI.
 
 ## Debugging
 
-Blocked requests surface as `java.io.IOException: Blocked by FeurStagram` in
-logcat:
+A hook that no longer fits Instagram is logged once, with the name of the feature, and
+leaves Instagram as it is:
 ```bash
-adb logcat | grep "Blocked by FeurStagram"
+adb logcat -s FeurStagram
 ```
 
 ## Updating for new Instagram versions
 
 Because patches are fingerprint-based, a new Instagram version usually just
-needs a rebuild (`./build.sh <new-instagram.apk>`). If Instagram restructures a
+needs a rebuild (`./build.sh <new-instagram.apk>`), which lists every patch that no
+longer applies. If Instagram restructures a
 targeted area, only the affected fingerprint needs adjusting.

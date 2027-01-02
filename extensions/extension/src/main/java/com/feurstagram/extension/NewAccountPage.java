@@ -77,16 +77,16 @@ public final class NewAccountPage {
                 if (activity.isFinishing() || activity.isDestroyed()) return false;
             }
 
-            Settings.Page page = Settings.newPage(context);
+            Ui.Page page = Ui.newPage(context);
 
             ImageView icon = appIcon(context);
             if (icon != null) {
-                int size = Settings.dp(context, 64);
+                int size = Ui.dp(context, 64);
                 LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(size, size);
-                iconLp.setMargins(0, Settings.dp(context, 8), 0, Settings.dp(context, 16));
+                iconLp.setMargins(0, Ui.dp(context, 8), 0, Ui.dp(context, 16));
                 page.header.addView(icon, iconLp);
             }
-            Settings.addPageTitle(page, "New Instagram account",
+            Ui.addPageTitle(page, "New Instagram account",
                     "Feurstagram's announcements now go to @feurapps.");
 
             String[][] sections = {
@@ -109,13 +109,13 @@ public final class NewAccountPage {
                         i == 0, i == sections.length - 1));
             }
 
-            final Dialog dialog = Settings.newPageDialog(context, page.root);
+            final Dialog dialog = Ui.newPageDialog(context, page.root);
             // The buttons are the only way out: Back does nothing.
             dialog.setCancelable(false);
             dialog.setCanceledOnTouchOutside(false);
 
-            Button close = Settings.makeButton(context, "Close", 0, Settings.ON_SURFACE, false);
-            close.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
+            Button close = Ui.makeButton(context, "Close", 0, Ui.ON_SURFACE, false);
+            close.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
             close.setOnClickListener(v -> {
                 Config.setNewAccountPageDone();
                 dialog.dismiss();
@@ -123,8 +123,8 @@ public final class NewAccountPage {
             });
             page.addAction(close);
 
-            Button follow = Settings.makeButton(context, "Follow @feurapps",
-                    Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            Button follow = Ui.makeButton(context, "Follow @feurapps",
+                    Ui.PRIMARY, Ui.ON_PRIMARY, true);
             follow.setOnClickListener(v -> {
                 Config.setNewAccountPageDone();
                 dialog.dismiss();
@@ -145,26 +145,26 @@ public final class NewAccountPage {
         block.setOrientation(LinearLayout.VERTICAL);
         float top = first ? 24f : 4f;
         float bottom = last ? 24f : 4f;
-        block.setBackground(Settings.roundedRect(Settings.SURFACE_CONTAINER, context, top, top, bottom, bottom));
-        int pad = Settings.dp(context, 20);
-        block.setPadding(pad, Settings.dp(context, 16), pad, Settings.dp(context, 18));
+        block.setBackground(Ui.roundedRect(Ui.SURFACE_CONTAINER, context, top, top, bottom, bottom));
+        int pad = Ui.dp(context, 20);
+        block.setPadding(pad, Ui.dp(context, 16), pad, Ui.dp(context, 18));
 
         TextView title = new TextView(context);
         title.setText(heading);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        title.setTextColor(Settings.ON_SURFACE);
-        title.setTypeface(Settings.titleTypeface(context));
+        title.setTextColor(Ui.ON_SURFACE);
+        title.setTypeface(Ui.titleTypeface(context));
         block.addView(title);
 
         TextView body = new TextView(context);
         body.setText(text);
-        Settings.body(body);
-        body.setPadding(0, Settings.dp(context, 4), 0, 0);
+        Ui.body(body);
+        body.setPadding(0, Ui.dp(context, 4), 0, 0);
         block.addView(body);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, Settings.dp(context, first ? 20 : 3), 0, 0);
+        lp.setMargins(0, Ui.dp(context, first ? 20 : 3), 0, 0);
         block.setLayoutParams(lp);
         return block;
     }

@@ -5,7 +5,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
@@ -128,24 +127,15 @@ public final class Quoicouview {
     /** The list field of the list-update class, found once. */
     private static Field sUpdateList;
 
-    /** Install on the tab-bar root; inert unless the mode is on. */
-    static void install(ViewGroup root) {
-        if (root == null || !Config.isQuoicouviewEnabled()) return;
+    /** Follow the tab bar's window; inert unless the mode is on. */
+    static void addSteps(LayoutPasses passes, ViewGroup root) {
+        if (!Config.isQuoicouviewEnabled()) return;
         sRoot = new WeakReference<>(root);
         // The feed builds its tray after the inbox may have bound the row, and
         // rebuilds it now and then: place it in the row whenever it shows up.
-        root.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                try {
-                    adoptTray(null);
-                    adoptHeart();
-                    resumeLateController();
-                } catch (Throwable ignored) {
-                    // a layout pass Instagram reshaped: leave everything as it is
-                }
-            }
-        });
+        passes.then("stories in Messages", () -> adoptTray(null));
+        passes.then("notifications button in Messages", Quoicouview::adoptHeart);
+        passes.then("stories refresh in Messages", Quoicouview::resumeLateController);
     }
 
     // --- Called from Instagram's code (Quoicouview patch) -------------------------
@@ -185,8 +175,8 @@ public final class Quoicouview {
             // Already in place: leave the update as it is.
             if (rows.size() == withTray.size() && rows.get(at) == StoriesTrayRow.Model.INSTANCE) return;
             field.set(update, withTray);
-        } catch (Throwable ignored) {
-            // the list goes through as Instagram built it
+        } catch (Throwable t) {
+            Failures.report("stories row", t); // the list goes through as Instagram built it
         }
     }
 
@@ -290,7 +280,8 @@ public final class Quoicouview {
         if (controller == null || !isFeedAttached(controller)) return;
         try {
             controller.getClass().getMethod("feurstagramRefreshTray").invoke(controller);
-        } catch (ReflectiveOperationException ignored) {
+        } catch (ReflectiveOperationException e) {
+            Failures.report("stories refresh from Messages", e);
         }
     }
 
@@ -436,7 +427,7 @@ public final class Quoicouview {
             // Asked of the pager and of the list inside it, which the pager's
             // own answer comes from.
             Context context = view.getContext();
-            int pagerId = Hiders.resolveId(context, "swipeable_tab_view_pager");
+            int pagerId = Ids.of(context, "swipeable_tab_view_pager");
             boolean pager = pagerId != 0 && (view.getId() == pagerId
                     || (view.getParent() instanceof View && ((View) view.getParent()).getId() == pagerId));
             if (!pager) return canScroll;
@@ -456,7 +447,7 @@ public final class Quoicouview {
     /** A tab shown in the bar with a page behind it (Create opens the camera, not a page). */
     private static boolean isPageTab(View tab) {
         if (tab.getVisibility() != View.VISIBLE) return false;
-        int create = Hiders.resolveId(tab.getContext(), "creation_tab");
+        int create = Ids.of(tab.getContext(), "creation_tab");
         return create == 0 || tab.getId() != create;
     }
 
@@ -493,8 +484,7 @@ public final class Quoicouview {
     private static View tray() {
         ViewGroup root = sRoot.get();
         if (root == null) return null;
-        int id = Hiders.resolveId(root.getContext(), "reels_tray_container");
-        View tray = id == 0 ? null : root.getRootView().findViewById(id);
+        View tray = Ids.find(root.getRootView(), "reels_tray_container");
         return tray != null ? tray : sTray.get();
     }
 
@@ -511,11 +501,8 @@ public final class Quoicouview {
 
     private static ViewGroup inboxList() {
         ViewGroup root = sRoot.get();
-        if (root == null) return null;
-        Context context = root.getContext();
-        int id = Hiders.resolveId(context, "inbox_refreshable_thread_list_recyclerview");
-        View list = id == 0 ? null : root.getRootView().findViewById(id);
-        return list instanceof ViewGroup ? (ViewGroup) list : null;
+        return root == null ? null
+                : Ids.findGroup(root.getRootView(), "inbox_refreshable_thread_list_recyclerview");
     }
 
     // --- The notifications button --------------------------------------------------
@@ -530,13 +517,15 @@ public final class Quoicouview {
         if (Config.isNotificationsButtonBlocked()) return;
         ViewGroup root = sRoot.get();
         if (root == null) return;
-        Context context = root.getContext();
         View window = root.getRootView();
-        ViewGroup buttons = child(window, context, "direct_inbox_action_bar", "action_bar_end_action_buttons");
+        ViewGroup buttons = Ids.findGroup(Ids.find(window, "direct_inbox_action_bar"), "action_bar_end_action_buttons");
         if (buttons == null) return;
         View placed = sHeart.get();
-        ViewGroup feedButtons = child(window, context, "main_feed_action_bar", "action_bar_buttons_container_right");
-        View heart = feedButtons == null ? null : childById(context, feedButtons, "notification");
+        View feedButtons = Ids.find(Ids.find(window, "main_feed_action_bar"), "action_bar_buttons_container_right");
+        View heart = null;
+        for (String name : Hiders.NOTIFICATION_BUTTONS) {
+            if (heart == null) heart = Ids.find(feedButtons, name);
+        }
         if (heart == null) heart = placed;
         if (heart == null || heart.getParent() == buttons) return;
         if (placed != null && placed != heart && placed.getParent() instanceof ViewGroup) {
@@ -546,7 +535,7 @@ public final class Quoicouview {
         stopHeartBubble(heart);
         buttons.addView(heart, 0);
         sHeart = new WeakReference<>(heart);
-        fitHeaderSides(context, buttons);
+        fitHeaderSides(buttons);
     }
 
     /**
@@ -558,8 +547,8 @@ public final class Quoicouview {
     private static void stopHeartBubble(View heart) {
         try {
             heart.getClass().getMethod("setShouldToast", boolean.class).invoke(heart, false);
-        } catch (Throwable ignored) {
-            // a renamed setter: the bubble stays as Instagram draws it
+        } catch (Throwable t) {
+            Failures.report("notifications bubble", t); // it stays as Instagram draws it
         }
     }
 
@@ -568,13 +557,13 @@ public final class Quoicouview {
      * buttons it has; with a centred title it gives the start container the
      * same width. Redo that for the button added.
      */
-    private static void fitHeaderSides(Context context, ViewGroup buttons) {
+    private static void fitHeaderSides(ViewGroup buttons) {
         ViewGroup.LayoutParams endParams = buttons.getLayoutParams();
         if (endParams == null || endParams.width < 0) return; // sized by its content already
         buttons.measure(0, 0);
         int width = buttons.getMeasuredWidth();
         View start = buttons.getParent() instanceof ViewGroup
-                ? childById(context, (View) buttons.getParent(), "action_bar_start_action_buttons") : null;
+                ? Ids.find((View) buttons.getParent(), "action_bar_start_action_buttons") : null;
         ViewGroup.LayoutParams startParams = start == null ? null : start.getLayoutParams();
         if (startParams != null && startParams.width == endParams.width) {
             start.measure(0, 0);
@@ -584,18 +573,6 @@ public final class Quoicouview {
         }
         endParams.width = width;
         buttons.setLayoutParams(endParams);
-    }
-
-    /** The ViewGroup {@code inner} inside the view {@code outer} of the window. */
-    private static ViewGroup child(View window, Context context, String outer, String inner) {
-        View container = childById(context, window, outer);
-        View found = container == null ? null : childById(context, container, inner);
-        return found instanceof ViewGroup ? (ViewGroup) found : null;
-    }
-
-    private static View childById(Context context, View parent, String name) {
-        int id = Hiders.resolveId(context, name);
-        return id == 0 ? null : parent.findViewById(id);
     }
 
     // --- Recognising the inbox's adapter --------------------------------------------

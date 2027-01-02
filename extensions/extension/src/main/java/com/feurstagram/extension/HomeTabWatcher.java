@@ -3,7 +3,6 @@ package com.feurstagram.extension;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -25,7 +24,7 @@ import java.lang.reflect.Field;
  * When the user hides the Home icon (issue #127) the gesture moves to the first
  * icon still on the bar ({@link Hiders#settingsTab}).
  */
-public final class HomeTabWatcher implements ViewTreeObserver.OnGlobalLayoutListener {
+final class HomeTabWatcher implements LayoutPasses.Step {
 
     /** One listener for every tab: recognisable when read back from the view. */
     private static final View.OnLongClickListener OPEN = v -> {
@@ -39,37 +38,33 @@ public final class HomeTabWatcher implements ViewTreeObserver.OnGlobalLayoutList
     private WeakReference<View> armed = new WeakReference<>(null);
     private boolean onboarding;
 
-    public HomeTabWatcher(ViewGroup tabBar) {
+    HomeTabWatcher(ViewGroup tabBar) {
         this.tabBar = new WeakReference<>(tabBar);
     }
 
     @Override
-    public void onGlobalLayout() {
-        try {
-            ViewGroup bar = tabBar.get();
-            if (bar == null || !bar.isAttachedToWindow()) return;
-            View tab = Hiders.settingsTab(bar);
-            if (tab == null) return; // not inflated yet; keep waiting
+    public void run() {
+        ViewGroup bar = tabBar.get();
+        if (bar == null || !bar.isAttachedToWindow()) return;
+        View tab = Hiders.settingsTab(bar);
+        if (tab == null) return; // not inflated yet; keep waiting
 
-            // Note: do NOT call tab.setTag(...) to mark this view. Instagram stores
-            // its own object in the tab's view tag and casts it back on resume, so an
-            // overwritten tag crashes (ClassCastException).
-            if (armed.get() != tab || !carriesOurListener(tab)) {
-                tab.setOnLongClickListener(OPEN);
-                armed = new WeakReference<>(tab);
-            }
+        // Note: do NOT call tab.setTag(...) to mark this view. Instagram stores
+        // its own object in the tab's view tag and casts it back on resume, so an
+        // overwritten tag crashes (ClassCastException).
+        if (armed.get() != tab || !carriesOurListener(tab)) {
+            tab.setOnLongClickListener(OPEN);
+            armed = new WeakReference<>(tab);
+        }
 
-            // First launch with a signed-in account: point at the gesture we just
-            // installed. The tab bar only exists once the user is past the login
-            // screens, so reaching here *is* "after the Instagram connection". The
-            // guide waits for a screen clear of Instagram's own post-login popups
-            // before it appears, so it is handed the bar and finds the tab itself.
-            if (!onboarding) {
-                onboarding = true;
-                Onboarding.maybeShow(bar);
-            }
-        } catch (Throwable ignored) {
-            // A missing gesture is fine; taking Instagram down is not.
+        // First launch with a signed-in account: point at the gesture we just
+        // installed. The tab bar only exists once the user is past the login
+        // screens, so reaching here *is* "after the Instagram connection". The
+        // guide waits for a screen clear of Instagram's own post-login popups
+        // before it appears, so it is handed the bar and finds the tab itself.
+        if (!onboarding) {
+            onboarding = true;
+            Onboarding.maybeShow(bar);
         }
     }
 

@@ -15,7 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
@@ -54,9 +53,8 @@ public final class ProfileSettingsButton {
     private ProfileSettingsButton() {}
 
     /** Keep the button in the profile header of {@code root}'s window for as long as it lives. */
-    static void install(ViewGroup root) {
-        if (root == null) return;
-        root.getViewTreeObserver().addOnGlobalLayoutListener(new Keeper(root));
+    static void addSteps(LayoutPasses passes, ViewGroup root) {
+        passes.then("settings button", () -> keep(root.getRootView()));
     }
 
     /** Redraw every live button's badge, after an update check changed what is known. */
@@ -76,49 +74,28 @@ public final class ProfileSettingsButton {
         else new Handler(Looper.getMainLooper()).post(refresh);
     }
 
-    private static final class Keeper implements ViewTreeObserver.OnGlobalLayoutListener {
-        private final WeakReference<ViewGroup> root;
-
-        Keeper(ViewGroup root) {
-            this.root = new WeakReference<>(root);
+    private static void keep(View window) {
+        View create = Ids.find(window, "profile_header_create_button");
+        if (create == null) return; // own profile not built yet
+        int barId = Ids.of(window.getContext(), "action_bar_layout");
+        View bar = create;
+        while (bar != null && bar.getId() != barId) {
+            bar = bar.getParent() instanceof View ? (View) bar.getParent() : null;
         }
-
-        @Override
-        public void onGlobalLayout() {
-            try {
-                ViewGroup scope = root.get();
-                if (scope == null) return;
-                Context context = scope.getContext();
-                View window = scope.getRootView();
-                int createId = Hiders.resolveId(context, "profile_header_create_button");
-                int rightId = Hiders.resolveId(context, "right_action_bar_buttons");
-                int barId = Hiders.resolveId(context, "action_bar_layout");
-                if (window == null || createId == 0 || rightId == 0 || barId == 0) return;
-                View create = window.findViewById(createId);
-                if (create == null) return; // own profile not built yet
-                View bar = create;
-                while (bar != null && bar.getId() != barId) {
-                    bar = bar.getParent() instanceof View ? (View) bar.getParent() : null;
-                }
-                if (bar == null) return;
-                View right = bar.findViewById(rightId);
-                if (!(right instanceof LinearLayout)) return;
-                LinearLayout buttons = (LinearLayout) right;
-                View menu = null;
-                for (int i = 0; i < buttons.getChildCount(); i++) {
-                    View child = buttons.getChildAt(i);
-                    if (child instanceof ButtonView) return; // already there
-                    if (child instanceof ImageView && child.getVisibility() == View.VISIBLE) menu = child;
-                }
-                if (menu == null || menu.getWidth() == 0 || menu.getHeight() == 0
-                        || !(menu.getLayoutParams() instanceof LinearLayout.LayoutParams)) {
-                    return; // not laid out yet
-                }
-                attach(buttons, menu);
-            } catch (Throwable ignored) {
-                // A missing shortcut is fine; taking Instagram down is not.
-            }
+        View right = Ids.find(bar, "right_action_bar_buttons");
+        if (!(right instanceof LinearLayout)) return;
+        LinearLayout buttons = (LinearLayout) right;
+        View menu = null;
+        for (int i = 0; i < buttons.getChildCount(); i++) {
+            View child = buttons.getChildAt(i);
+            if (child instanceof ButtonView) return; // already there
+            if (child instanceof ImageView && child.getVisibility() == View.VISIBLE) menu = child;
         }
+        if (menu == null || menu.getWidth() == 0 || menu.getHeight() == 0
+                || !(menu.getLayoutParams() instanceof LinearLayout.LayoutParams)) {
+            return; // not laid out yet
+        }
+        attach(buttons, menu);
     }
 
     /** Add the button just before the menu (the group's last button), at its exact size. */
@@ -157,7 +134,7 @@ public final class ProfileSettingsButton {
 
     /** The size the header draws its icons at: the menu glyph's, not its padded button. */
     private static int iconSize(View menu) {
-        int fallback = Settings.dp(menu.getContext(), 24);
+        int fallback = Ui.dp(menu.getContext(), 24);
         Drawable glyph = menu instanceof ImageView ? ((ImageView) menu).getDrawable() : null;
         if (glyph == null || glyph.getIntrinsicHeight() <= 0) return fallback;
         int inner = menu.getHeight() - menu.getPaddingTop() - menu.getPaddingBottom();

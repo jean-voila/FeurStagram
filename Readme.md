@@ -158,7 +158,7 @@ combination.
 | **Home Feed** | Blocked | Yes | Response filtering |
 | **Following feed only** | Off | Yes | Feed-request header rewrite |
 | **Explore** | Blocked | Yes | Response filtering |
-| **Reels** | Blocked | Yes | Response filtering + Tab hidden |
+| **Reels** | Blocked | Yes | Response filtering + search results filtering + Tab hidden |
 | **Stories** | Visible | Yes | Response filtering |
 | **Suggested accounts** | Blocked | Yes | Response filtering + feed-parse filtering |
 | **Instants (+ button in DMs)** | Blocked | Yes | View visibility hidden |
@@ -166,7 +166,8 @@ combination.
 | **Ads** (feed, Reels, Stories) | Blocked | Yes | Response filtering + feed-parse filtering |
 | **Comments** (posts, Reels, stories) | Visible | Yes | UI state hooks + comment-list request cancelled |
 | **Threads button (profile header)** | Hidden | Yes | View visibility hidden |
-| **Analytics & telemetry** | Blocked | Yes (stays reversible under the permanent lock) | Upload requests cancelled |
+| **AI** (Muse, Meta AI in Search and in the Messages search) | Hidden | Yes | View visibility hidden + rows removed from search results |
+| **Analytics & telemetry** | Blocked | Yes (stays reversible under the permanent lock) | Events dropped before they are stored + upload requests cancelled |
 | **Shopping / commerce preloads** | Native | No | Instagram requests preserved |
 
 **Following feed only** is a softer alternative to blocking the Home Feed
@@ -204,8 +205,8 @@ window, with a back arrow; Back returns to the overview. The sections are:
   right, as on Home. A card presents it once after the update, with a screenshot.
 
 - **Blocked surfaces** — toggles for Home Feed, Explore, Reels, Stories,
-  Suggested accounts, Ads, Comments, Instants, Notes, the notifications button and the
-  Threads button of the profile header. *Comments* (off by default) removes comment
+  Suggested accounts, Ads, Comments, Instants, Notes, the notifications button, the
+  Threads button of the profile header and Meta's AI. *Comments* (off by default) removes comment
   buttons, counts, "View all comments" lines, the "Add a comment…" bar, the comment
   previews over stories and the story viewer's comment button; a direct link to
   comments opens the post without them.
@@ -239,11 +240,15 @@ window, with a back arrow; Back returns to the overview. The sections are:
   replying does not send a receipt), *Hide typing indicator* and *Hide story views*
   (you don't appear among a story's viewers; rings still turn grey for you). They are
   separate from telemetry blocking and not frozen by the permanent lock.
+  *Open links outside Instagram* (off by default) opens links from DMs, stories, bios
+  and posts in the app registered for them (YouTube, Spotify…) or in your default
+  browser, instead of Instagram's in-app browser. Instagram's own pages stay inside.
 - **Display and popups** — *Force dark (disable HDR)* (on by default): stops Instagram
   forcing its window into HDR mode, which lifts the black floor and washes out
   the dark UI on HDR OLED screens. Turn it off to keep Instagram's HDR behaviour.
   *Instagram popups* (on by default) drops Instagram's own toasts, such as the
-  native transient network-error messages. Content blocks no longer manufacture these errors.
+  native transient network-error messages, and the pages asking again for your contacts
+  or your location once you have denied them in Android.
   *Grayscale* (off by default) draws Instagram without colour: the interface, photos,
   Stories, Reels and feed videos, the gallery and every dialog or sheet. It is a
   display filter only (saved and shared files keep their colours) and applies to
@@ -253,7 +258,8 @@ window, with a back arrow; Back returns to the overview. The sections are:
   (Home feed, Search, Direct messages, or Profile). A surface whose navigation
   icon is hidden can't be picked, and stops being used if you hide it later:
   landing on it would hand back exactly what you removed. Instagram then opens
-  on the Home feed, or on the first icon of the bar if Home is hidden too.
+  on the Home feed, or on the first icon of the bar if Home is hidden too. A
+  notification or a link opens what it points to, whatever the landing page.
 - **Updates** — after an update, the first launch shows a **What's new** card with
   that version's release notes. Then, *Automatic update check* (on by default): on launch,
   FeurStagram checks GitHub for a newer release and, if your build is out of

@@ -12,8 +12,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.feurstagram.patches.quoicouview.addBridge
-import com.feurstagram.patches.quoicouview.params
+import com.feurstagram.patches.shared.addBridge
+import com.feurstagram.patches.shared.params
 import com.feurstagram.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import com.feurstagram.patches.shared.Constants.EXTENSION
 
@@ -93,13 +93,15 @@ val networkBlockPatch = bytecodePatch(
         }
         val responseType = headers.params.first()
         val response = mutableClassDefBy(responseType)
+        // (reason, headers, status, requestId) in an order that changes between
+        // releases; of the two ints, the status comes first.
         val constructor = response.methods.single {
-            it.name == "<init>" && it.params == listOf(
-                "Ljava/lang/String;", "Ljava/util/List;", "I", "I",
+            it.name == "<init>" && it.params.sorted() == listOf(
+                "I", "I", "Ljava/lang/String;", "Ljava/util/List;",
             )
         }
-        // The first int in (String, headers, status, requestId) is the HTTP status.
-        val statusRegister = constructor.implementation!!.registerCount - 2
+        val statusRegister = constructor.implementation!!.registerCount -
+            constructor.params.size + constructor.params.indexOf("I")
         val statusField = constructor.instructions.filter { it.opcode == Opcode.IPUT }.single {
             (it as TwoRegisterInstruction).registerA == statusRegister
         }.let { (it as ReferenceInstruction).reference as FieldReference }

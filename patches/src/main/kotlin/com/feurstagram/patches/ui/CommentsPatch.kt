@@ -19,11 +19,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.feurstagram.patches.quoicouview.addBridge
+import com.feurstagram.patches.shared.addBridge
 import com.feurstagram.patches.shared.Constants.COMPATIBILITY_INSTAGRAM
 import com.feurstagram.patches.shared.Constants.EXTENSION
+import com.feurstagram.patches.shared.mediaFieldWrittenAs
 
 private const val COMMENTS = "Lcom/feurstagram/extension/Comments;"
 private const val MEDIA = "Lcom/instagram/feed/media/Media;"
@@ -56,30 +56,7 @@ internal object StoryCommentsGetterFingerprint : Fingerprint(
     strings = listOf("story_comments"),
 )
 
-// The media model's JSON writer: it reads each field and writes it under its name.
-// Instagram 458 obfuscated the model and dropped its story_comments getter, so the
-// field is read from here instead.
-internal object MediaJsonWriterFingerprint : Fingerprint(
-    returnType = "V",
-    strings = listOf("story_comments", "product_suggestions"),
-    custom = { method, _ ->
-        method.parameterTypes.size == 3 && method.parameterTypes[2].toString() == "I"
-    },
-)
-
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
-
-/** The List field [writer] reads just before writing it under [name]. */
-private fun Method.listFieldWrittenAs(name: String): FieldReference {
-    val code = implementation!!.instructions.toList()
-    val at = code.indexOfFirst { (it.ref() as? StringReference)?.string == name }
-    if (at < 0) throw PatchException("Media writer lost \"$name\"")
-    return (at - 1 downTo maxOf(0, at - 4)).firstNotNullOfOrNull { i ->
-        (code[i].ref() as? FieldReference)?.takeIf {
-            code[i].opcode == Opcode.IGET_OBJECT && it.type == "Ljava/util/List;"
-        }
-    } ?: throw PatchException("Media writer no longer reads \"$name\" from a field")
-}
 
 /** Return an empty list from the start of a List getter while comments are hidden. */
 private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.emptyWhenHidden() {
@@ -179,7 +156,7 @@ val commentsPatch = bytecodePatch(
         } else {
             // Instagram 458: the story viewer reads the field through ReelItem's
             // own getter, the only reader outside the model and its codec.
-            val field = MediaJsonWriterFingerprint.method.listFieldWrittenAs("story_comments")
+            val field = mediaFieldWrittenAs("story_comments", "Ljava/util/List;")
             val getters = mutableClassDefBy(REEL_ITEM).methods.filter { method ->
                 method.parameterTypes.isEmpty() && method.returnType == "Ljava/util/List;" &&
                     method.implementation?.instructions?.any { insn ->

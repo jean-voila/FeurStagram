@@ -88,29 +88,6 @@ public final class Block {
     };
 
     /**
-     * Analytics sinks, cancelled while "Block telemetry" is on (the default). Only
-     * the batches of client events and the ad-measurement script: login, two-factor,
-     * integrity and security checks, configuration and every content request keep
-     * going, and read receipts and story views are left to ghost mode.
-     * Measured on 456: Pigeon/Falco event batches go to {@code <host>/pigeon_nest}
-     * or {@code <host>/logging_client_events} (graph.instagram.com, graph.facebook.com).
-     */
-    private static final String[] TELEMETRY = {
-            "/pigeon_nest",
-            "/logging_client_events",
-            // Which experiment flags the app read, uploaded as its own log.
-            "/launcher/mobileconfiglogging/",
-            // Impressions of the activity feed's rows.
-            "/news/log/",
-            // Meta's ad-measurement pixel, injected into pages of the in-app browser.
-            "/fbevents.js",
-    };
-
-    static boolean isTelemetry(String path) {
-        return path != null && containsAny(path, TELEMETRY);
-    }
-
-    /**
      * Called by Instagram's network layer as each request starts. Content requests
      * are never touched here (they are filtered once their response arrives); a
      * telemetry upload is cancelled with an IOException, which Instagram's uploader
@@ -119,7 +96,7 @@ public final class Block {
     public static void onRequest(URI uri) throws IOException {
         if (uri == null) return;
         String path = uri.getPath();
-        boolean telemetry = Config.isTelemetryBlocked() && isTelemetry(path);
+        boolean telemetry = Config.isTelemetryBlocked() && Telemetry.isSink(path);
         // Story views belong to ghost mode, never to the telemetry switch.
         boolean storySeen = !telemetry && Ghost.isStorySeen(uri) && Ghost.hideStoryViews();
         boolean comments = Comments.isCommentList(path) && Config.isCommentsBlocked();
@@ -129,66 +106,7 @@ public final class Block {
         if (comments) throw new IOException("Comments blocked by Feurstagram");
         if (telemetry) throw new IOException("Telemetry blocked by Feurstagram");
         if (storySeen) throw new IOException("Story view hidden by Feurstagram");
-        if (isOpenedReel(uri)) openedReelStarted(uri);
-    }
-
-    // --- A reel opened on its own (a link, a share in a story or a DM) ------------
-
-    /**
-     * The reel viewer opened on one reel asks for that reel ({@code /clips/items/}
-     * with its id) and, at the same time, for the reels to scroll to after it
-     * ({@code /clips/discover/stream/}). With Reels blocked the second one comes back
-     * empty, and after a cache wipe it can land first: the viewer then has nothing
-     * at all to show and fails ("Something went wrong", issue #184), while a second
-     * tap works from the cache. So an emptied stream waits for the opened reel's own
-     * request to finish first, never longer than {@link #OPENED_REEL_WAIT_MS}.
-     */
-    private static final long OPENED_REEL_WAIT_MS = 2500L;
-    /** How long a started request counts as in flight if its end is never seen. */
-    private static final long OPENED_REEL_STALE_MS = 6000L;
-    private static final java.util.Map<URI, Long> OPENED_REELS = new java.util.HashMap<>();
-
-    static boolean isOpenedReel(URI uri) {
-        String path = uri.getPath();
-        String query = uri.getRawQuery();
-        return path != null && path.contains("/clips/items/") && query != null && query.contains("clips_media_ids");
-    }
-
-    static boolean isReelChaining(URI uri) {
-        return uri != null && uri.getPath() != null && uri.getPath().contains("/clips/discover/stream/");
-    }
-
-    private static void openedReelStarted(URI uri) {
-        synchronized (OPENED_REELS) {
-            OPENED_REELS.put(uri, System.currentTimeMillis());
-        }
-    }
-
-    static void openedReelDone(URI uri) {
-        synchronized (OPENED_REELS) {
-            if (OPENED_REELS.remove(uri) != null) OPENED_REELS.notifyAll();
-        }
-    }
-
-    /** Wait (bounded) until no opened-reel request is in flight. */
-    static void awaitOpenedReels() {
-        long deadline = System.currentTimeMillis() + OPENED_REEL_WAIT_MS;
-        synchronized (OPENED_REELS) {
-            while (true) {
-                long now = System.currentTimeMillis();
-                java.util.Iterator<Long> started = OPENED_REELS.values().iterator();
-                while (started.hasNext()) {
-                    if (now - started.next() > OPENED_REEL_STALE_MS) started.remove();
-                }
-                if (OPENED_REELS.isEmpty() || now >= deadline) return;
-                try {
-                    OPENED_REELS.wait(deadline - now);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    return;
-                }
-            }
-        }
+        if (OpenedReels.isReel(uri)) OpenedReels.started(uri);
     }
 
     /** Only content delivery is filtered; logging, seen, uploads and security are untouched. */
@@ -284,9 +202,19 @@ public final class Block {
         return "";
     }
 
+    /** {@code reel_type} of the tray entries that are not someone you follow. */
+    private static final String[] SUGGESTED_TRAY_ENTRIES = {
+            "suggested_user",
+            "suggested_user_reel",
+            "suggested_creator",
+            "suggested_creator_reel",
+            "suggested_reel",
+            "netego_reel",
+    };
+
     /**
      * Story-tray hook: called with every entry Instagram's tray parser builds.
-     * Returns null for a suggested account ({@code reel_type} "suggested_user")
+     * Returns null for a suggested account ({@link #SUGGESTED_TRAY_ENTRIES})
      * when suggestions are blocked; the tray loop already skips entries that
      * parse to null, so the suggestion never reaches the tray. These come inside
      * the tray response itself, so the network block cannot catch them.
@@ -301,14 +229,20 @@ public final class Block {
             String getter = trayEntryTypeGetter();
             if (getter.isEmpty()) return entry;
             Object type = entry.getClass().getMethod(getter).invoke(entry);
-            boolean drop = "suggested_user".equals(String.valueOf(type));
+            boolean drop = equalsAny(String.valueOf(type), SUGGESTED_TRAY_ENTRIES);
             if (DebugBridge.isNetworkTraceEnabled()) {
                 Log.i("FeurTray", (drop ? "drop " : "keep ") + type);
             }
             return drop ? null : entry;
         } catch (Throwable t) {
-            return entry; // never break the tray over a shape we did not expect
+            Failures.report("story tray entry", t);
+            return entry;
         }
+    }
+
+    /** Inbox hook: whether to leave out a section under the conversations, by its server name. */
+    public static boolean hidesInboxSection(String section) {
+        return "suggested_accounts_to_follow".equals(section) && Config.isSuggestedBlocked();
     }
 
     private static boolean equalsAny(String value, String[] options) {

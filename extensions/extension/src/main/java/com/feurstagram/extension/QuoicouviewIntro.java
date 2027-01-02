@@ -82,61 +82,61 @@ public final class QuoicouviewIntro {
             final Dialog dialog = new Dialog(context);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-            FrameLayout frame = Settings.cardFrame(context);
-            LinearLayout card = Settings.addCard(context, frame);
+            FrameLayout frame = Ui.cardFrame(context);
+            LinearLayout card = Ui.addCard(context, frame);
 
             TextView badge = new TextView(context);
             badge.setText("Experimental feature");
             badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            badge.setTextColor(Settings.ON_SURFACE);
-            badge.setBackground(Settings.roundedRect(Settings.SURFACE_CONTAINER_HIGH, 100f, context));
-            int padH = Settings.dp(context, 10);
-            int padV = Settings.dp(context, 4);
+            badge.setTextColor(Ui.ON_SURFACE);
+            badge.setBackground(Ui.roundedRect(Ui.SURFACE_CONTAINER_HIGH, 100f, context));
+            int padH = Ui.dp(context, 10);
+            int padV = Ui.dp(context, 4);
             badge.setPadding(padH, padV, padH, padV);
             card.addView(badge, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             TextView title = new TextView(context);
             title.setText("Quoicouview mode");
-            Settings.titleLarge(title);
-            title.setPadding(0, Settings.dp(context, 12), 0, 0);
+            Ui.titleLarge(title);
+            title.setPadding(0, Ui.dp(context, 12), 0, 0);
             card.addView(title);
 
             TextView body = new TextView(context);
             body.setText("Make Messages your main page, with the stories of the people you follow "
                     + "on top. Home is turned off. You can switch it at any time, first thing in "
                     + "the Feurstagram settings.");
-            Settings.body(body);
-            body.setPadding(0, Settings.dp(context, 10), 0, 0);
+            Ui.body(body);
+            body.setPadding(0, Ui.dp(context, 10), 0, 0);
             card.addView(body);
 
             ImageView screenshot = screenshot(context);
             if (screenshot != null) {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMargins(0, Settings.dp(context, 20), 0, 0);
+                lp.setMargins(0, Ui.dp(context, 20), 0, 0);
                 card.addView(screenshot, lp);
                 // The picture is what gives way on a short screen, never the buttons.
-                Settings.boundToFrame(frame, card, screenshot);
+                Ui.boundToFrame(frame, card, screenshot);
             }
 
             LinearLayout buttons = new LinearLayout(context);
             buttons.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout.LayoutParams buttonsLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            buttonsLp.setMargins(0, Settings.dp(context, 24), 0, 0);
+            buttonsLp.setMargins(0, Ui.dp(context, 24), 0, 0);
             card.addView(buttons, buttonsLp);
 
-            Button later = Settings.makeButton(context, "Not now", 0, Settings.ON_SURFACE, false);
-            later.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
+            Button later = Ui.makeButton(context, "Not now", 0, Ui.ON_SURFACE, false);
+            later.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
             later.setOnClickListener(v -> dialog.dismiss());
             buttons.addView(later, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             View spacer = new View(context);
-            buttons.addView(spacer, new LinearLayout.LayoutParams(Settings.dp(context, 8), 1));
+            buttons.addView(spacer, new LinearLayout.LayoutParams(Ui.dp(context, 8), 1));
 
             final boolean[] turnedOn = {false};
-            Button enable = Settings.makeButton(context, "Turn it on", Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            Button enable = Ui.makeButton(context, "Turn it on", Ui.PRIMARY, Ui.ON_PRIMARY, true);
             enable.setOnClickListener(v -> {
                 turnedOn[0] = true;
                 Config.setBlocked("quoicouview_mode", true);
@@ -153,7 +153,7 @@ public final class QuoicouviewIntro {
 
             dialog.setContentView(frame);
             dialog.setCanceledOnTouchOutside(true);
-            Settings.styleWindow(dialog, 0, 0.6f);
+            Ui.styleWindow(dialog, 0, 0.6f);
             dialog.show();
             // Recorded once on screen, so a launch that dies first asks again.
             Config.setQuoicouviewIntroShown();
@@ -181,7 +181,7 @@ public final class QuoicouviewIntro {
                 * SCREENSHOT_MAX_SCREEN_FRACTION));
         image.setContentDescription("Instagram in Quoicouview mode: stories on top of Messages");
         // Round the picture's own corners, whatever size it ends up drawn at.
-        final float radius = Settings.dp(context, 16);
+        final float radius = Ui.dp(context, 16);
         image.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {

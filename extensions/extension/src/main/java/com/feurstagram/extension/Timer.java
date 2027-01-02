@@ -129,7 +129,8 @@ public final class Timer {
     }
 
     static boolean hasPickedSurface() {
-        for (String key : Settings.SURFACE_KEYS) {
+        for (Toggle surface : Toggle.in(Toggle.Family.SURFACE)) {
+            String key = surface.key;
             if (isPicked(key) && Config.storedBlocked(key)) return true;
         }
         return false;

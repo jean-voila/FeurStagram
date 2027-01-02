@@ -536,40 +536,40 @@ public final class UpdateChecker implements Runnable {
             Dialog dialog = new Dialog(context);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-            FrameLayout frame = Settings.cardFrame(context);
-            LinearLayout card = Settings.addCard(context, frame);
+            FrameLayout frame = Ui.cardFrame(context);
+            LinearLayout card = Ui.addCard(context, frame);
 
             TextView title = new TextView(context);
             title.setText("What's new");
-            Settings.titleLarge(title);
+            Ui.titleLarge(title);
             card.addView(title);
 
             TextView subtitle = new TextView(context);
             subtitle.setText("FeurStagram " + version);
-            Settings.body(subtitle);
-            subtitle.setPadding(0, Settings.dp(context, 4), 0, 0);
+            Ui.body(subtitle);
+            subtitle.setPadding(0, Ui.dp(context, 4), 0, 0);
             card.addView(subtitle);
 
             ScrollView scroll = new ScrollView(context);
             scroll.setVerticalScrollBarEnabled(false);
             scroll.setVerticalFadingEdgeEnabled(true);
-            scroll.setFadingEdgeLength(Settings.dp(context, 24));
+            scroll.setFadingEdgeLength(Ui.dp(context, 24));
             LinearLayout body = new LinearLayout(context);
             body.setOrientation(LinearLayout.VERTICAL);
             renderNotes(context, body, notes);
             scroll.addView(body);
             card.addView(scroll, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 8));
-            Settings.boundToFrame(frame, card, scroll);
+            Ui.boundToFrame(frame, card, scroll);
 
-            Button done = Settings.makeButton(context, "Got it", Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            Button done = Ui.makeButton(context, "Got it", Ui.PRIMARY, Ui.ON_PRIMARY, true);
             done.setOnClickListener(v -> dialog.dismiss());
             card.addView(done, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 20));
 
             dialog.setContentView(frame);
             dialog.setCanceledOnTouchOutside(true);
-            Settings.styleWindow(dialog, 0, 0.6f);
+            Ui.styleWindow(dialog, 0, 0.6f);
             dialog.show();
         } catch (Throwable ignored) {
         }
@@ -581,11 +581,11 @@ public final class UpdateChecker implements Runnable {
         try {
             Dialog existing = availablePrompt.get();
             if (updateInFlight || (existing != null && existing.isShowing())) return;
-            Settings.Page page = Settings.newPage(context);
-            Settings.addPageTitle(page, "Update available",
+            Ui.Page page = Ui.newPage(context);
+            Ui.addPageTitle(page, "Update available",
                     "FeurStagram " + release.tag + "  ·  you have " + installed);
 
-            final Dialog dialog = Settings.newPageDialog(context, page.root);
+            final Dialog dialog = Ui.newPageDialog(context, page.root);
             final boolean[] accepted = {false};
             dialog.setOnDismissListener(d -> {
                 if (availablePrompt.get() == dialog) availablePrompt.clear();
@@ -595,9 +595,9 @@ public final class UpdateChecker implements Runnable {
             if (release.notes != null) {
                 LinearLayout notes = new LinearLayout(context);
                 notes.setOrientation(LinearLayout.VERTICAL);
-                notes.setBackground(Settings.roundedRect(Settings.SURFACE_CONTAINER, 24f, context));
-                int pad = Settings.dp(context, 20);
-                notes.setPadding(pad, Settings.dp(context, 8), pad, pad);
+                notes.setBackground(Ui.roundedRect(Ui.SURFACE_CONTAINER, 24f, context));
+                int pad = Ui.dp(context, 20);
+                notes.setPadding(pad, Ui.dp(context, 8), pad, pad);
                 renderNotes(context, notes, release.notes);
                 page.content.addView(notes, marginParams(context,
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 16));
@@ -607,18 +607,18 @@ public final class UpdateChecker implements Runnable {
             if (!canInstall) {
                 TextView note = new TextView(context);
                 note.setText("No installable asset in this release — open the release page instead.");
-                Settings.body(note);
+                Ui.body(note);
                 page.content.addView(note, marginParams(context,
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 16));
             }
 
-            Button later = Settings.makeButton(context, "Later", 0, Settings.ON_SURFACE, false);
-            later.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
+            Button later = Ui.makeButton(context, "Later", 0, Ui.ON_SURFACE, false);
+            later.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
             later.setOnClickListener(v -> dialog.dismiss());
             page.addAction(later);
 
-            Button update = Settings.makeButton(context,
-                    canInstall ? "Update" : "Release page", Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            Button update = Ui.makeButton(context,
+                    canInstall ? "Update" : "Release page", Ui.PRIMARY, Ui.ON_PRIMARY, true);
             update.setOnClickListener(v -> proceed(context, release, dialog, accepted));
             page.addAction(update);
 
@@ -643,18 +643,18 @@ public final class UpdateChecker implements Runnable {
                 if (availablePrompt.get() == dialog) availablePrompt.clear();
             });
 
-            FrameLayout frame = Settings.cardFrame(context);
-            LinearLayout card = Settings.addCard(context, frame);
+            FrameLayout frame = Ui.cardFrame(context);
+            LinearLayout card = Ui.addCard(context, frame);
 
             TextView title = new TextView(context);
             title.setText("Update available");
-            Settings.titleLarge(title);
+            Ui.titleLarge(title);
             card.addView(title);
 
             TextView subtitle = new TextView(context);
             subtitle.setText("FeurStagram " + release.tag + "  ·  you have " + installed);
-            Settings.body(subtitle);
-            subtitle.setPadding(0, Settings.dp(context, 4), 0, 0);
+            Ui.body(subtitle);
+            subtitle.setPadding(0, Ui.dp(context, 4), 0, 0);
             card.addView(subtitle);
 
             // The release's notes, scrollable and the one part allowed to shrink, so
@@ -663,14 +663,14 @@ public final class UpdateChecker implements Runnable {
                 ScrollView scroll = new ScrollView(context);
                 scroll.setVerticalScrollBarEnabled(false);
                 scroll.setVerticalFadingEdgeEnabled(true);
-                scroll.setFadingEdgeLength(Settings.dp(context, 24));
+                scroll.setFadingEdgeLength(Ui.dp(context, 24));
                 LinearLayout notes = new LinearLayout(context);
                 notes.setOrientation(LinearLayout.VERTICAL);
                 renderNotes(context, notes, release.notes);
                 scroll.addView(notes);
                 card.addView(scroll, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 8));
-                Settings.boundToFrame(frame, card, scroll);
+                Ui.boundToFrame(frame, card, scroll);
             }
 
             LinearLayout buttons = new LinearLayout(context);
@@ -678,21 +678,21 @@ public final class UpdateChecker implements Runnable {
             card.addView(buttons, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 24));
 
-            Button later = Settings.makeButton(context, "Later", 0, Settings.ON_SURFACE, false);
-            later.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
+            Button later = Ui.makeButton(context, "Later", 0, Ui.ON_SURFACE, false);
+            later.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
             later.setOnClickListener(v -> dialog.dismiss());
             buttons.addView(later, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            buttons.addView(new View(context), new LinearLayout.LayoutParams(Settings.dp(context, 8), 1));
+            buttons.addView(new View(context), new LinearLayout.LayoutParams(Ui.dp(context, 8), 1));
 
-            Button update = Settings.makeButton(context,
-                    release.apkUrl != null ? "Update" : "Release page", Settings.PRIMARY, Settings.ON_PRIMARY, true);
+            Button update = Ui.makeButton(context,
+                    release.apkUrl != null ? "Update" : "Release page", Ui.PRIMARY, Ui.ON_PRIMARY, true);
             update.setOnClickListener(v -> proceed(context, release, dialog, accepted));
             buttons.addView(update, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             dialog.setContentView(frame);
             dialog.setCanceledOnTouchOutside(true);
-            Settings.styleWindow(dialog, 0, 0.6f);
+            Ui.styleWindow(dialog, 0, 0.6f);
             dialog.show();
             availablePrompt = new WeakReference<>(dialog);
             // Count the next REMINDER_EVERY launches from this one.
@@ -734,7 +734,7 @@ public final class UpdateChecker implements Runnable {
 
     private static LinearLayout.LayoutParams marginParams(Context context, int width, int height, int topDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, height);
-        lp.setMargins(0, Settings.dp(context, topDp), 0, 0);
+        lp.setMargins(0, Ui.dp(context, topDp), 0, 0);
         return lp;
     }
 
@@ -763,13 +763,13 @@ public final class UpdateChecker implements Runnable {
             TextView view = new TextView(context);
             view.setText(line);
             view.setTextSize(TypedValue.COMPLEX_UNIT_SP, heading ? 16f : 14f);
-            view.setTextColor(heading ? Settings.ON_SURFACE : Settings.ON_SURFACE_VARIANT);
+            view.setTextColor(heading ? Ui.ON_SURFACE : Ui.ON_SURFACE_VARIANT);
             view.setLineSpacing(0f, 1.15f);
             if (heading) {
-                view.setTypeface(Settings.titleTypeface(context));
+                view.setTypeface(Ui.titleTypeface(context));
                 view.setLetterSpacing(-0.01f);
             }
-            view.setPadding(0, Settings.dp(context, heading ? 16 : 6), 0, 0);
+            view.setPadding(0, Ui.dp(context, heading ? 16 : 6), 0, 0);
             parent.addView(view);
         }
     }
@@ -882,21 +882,21 @@ public final class UpdateChecker implements Runnable {
 
         private void showProgressPage() {
             try {
-                Settings.Page page = Settings.newPage(context);
-                Settings.addPageTitle(page, "Updating FeurStagram",
+                Ui.Page page = Ui.newPage(context);
+                Ui.addPageTitle(page, "Updating FeurStagram",
                         "FeurStagram " + release.tag);
 
                 LinearLayout block = new LinearLayout(context);
                 block.setOrientation(LinearLayout.VERTICAL);
-                block.setBackground(Settings.roundedRect(Settings.SURFACE_CONTAINER, 24f, context));
-                int pad = Settings.dp(context, 24);
+                block.setBackground(Ui.roundedRect(Ui.SURFACE_CONTAINER, 24f, context));
+                int pad = Ui.dp(context, 24);
                 block.setPadding(pad, pad, pad, pad);
                 page.content.addView(block, marginParams(context,
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 20));
 
                 status = new TextView(context);
                 status.setText("Starting download…");
-                Settings.titleLarge(status);
+                Ui.titleLarge(status);
                 status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
                 block.addView(status);
 
@@ -904,28 +904,28 @@ public final class UpdateChecker implements Runnable {
                 bar.setMax(1000);
                 bar.setIndeterminate(true);
                 bar.setProgressDrawable(progressTrack(context));
-                bar.setIndeterminateTintList(ColorStateList.valueOf(Settings.PRIMARY));
+                bar.setIndeterminateTintList(ColorStateList.valueOf(Ui.PRIMARY));
                 block.addView(bar, marginParams(context, ViewGroup.LayoutParams.MATCH_PARENT,
-                        Settings.dp(context, 10), 20));
+                        Ui.dp(context, 10), 20));
 
                 detail = new TextView(context);
                 detail.setText(release.size > 0 ? "0 B / " + human(release.size) : "");
-                Settings.body(detail);
-                detail.setPadding(0, Settings.dp(context, 14), 0, 0);
+                Ui.body(detail);
+                detail.setPadding(0, Ui.dp(context, 14), 0, 0);
                 block.addView(detail);
 
                 TextView hint = new TextView(context);
                 hint.setText("You can leave this page — the download carries on in a notification.");
-                Settings.body(hint);
+                Ui.body(hint);
                 page.content.addView(hint, marginParams(context,
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 20));
 
-                Button cancel = Settings.makeButton(context, "Cancel download", 0, Settings.ON_SURFACE, false);
-                cancel.setBackground(Settings.outlined(context, Settings.OUTLINE_VARIANT));
+                Button cancel = Ui.makeButton(context, "Cancel download", 0, Ui.ON_SURFACE, false);
+                cancel.setBackground(Ui.outlined(context, Ui.OUTLINE_VARIANT));
                 cancel.setOnClickListener(v -> requestCancel());
                 page.addAction(cancel);
 
-                Dialog d = Settings.newPageDialog(context, page.root);
+                Dialog d = Ui.newPageDialog(context, page.root);
                 // Leaving the page only detaches the UI: the thread and the
                 // notification carry the download on.
                 d.setOnCancelListener(x -> {
@@ -945,8 +945,8 @@ public final class UpdateChecker implements Runnable {
 
         /** A monochrome M3-style track: rounded, white fill. */
         private static Drawable progressTrack(Context context) {
-            Drawable track = Settings.roundedRect(Settings.OUTLINE_VARIANT, 8f, context);
-            Drawable fill = Settings.roundedRect(Settings.PRIMARY, 8f, context);
+            Drawable track = Ui.roundedRect(Ui.OUTLINE_VARIANT, 8f, context);
+            Drawable fill = Ui.roundedRect(Ui.PRIMARY, 8f, context);
             ClipDrawable clip = new ClipDrawable(fill, Gravity.START, ClipDrawable.HORIZONTAL);
             LayerDrawable layers = new LayerDrawable(new Drawable[]{track, clip});
             layers.setId(0, android.R.id.background);

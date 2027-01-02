@@ -175,7 +175,7 @@ final class TimerPill {
             shape.setColor(BLACK);
             island.setBackground(shape);
             island.setClickable(true);
-            island.setElevation(Settings.dp(context, 6));
+            island.setElevation(Ui.dp(context, 6));
             touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
             island.setOnTouchListener(this::onIslandTouch);
             addView(island, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
@@ -188,15 +188,15 @@ final class TimerPill {
             compact = new LinearLayout(context);
             compact.setOrientation(LinearLayout.HORIZONTAL);
             compact.setGravity(Gravity.CENTER);
-            compact.setPadding(Settings.dp(context, 12), 0, Settings.dp(context, 14), 0);
+            compact.setPadding(Ui.dp(context, 12), 0, Ui.dp(context, 14), 0);
             dot = new View(context);
             GradientDrawable round = new GradientDrawable();
             round.setShape(GradientDrawable.OVAL);
             round.setColor(RUNNING_DOT);
             dot.setBackground(round);
-            int dotSize = Settings.dp(context, 8);
+            int dotSize = Ui.dp(context, 8);
             LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dotSize, dotSize);
-            dotLp.rightMargin = Settings.dp(context, 8);
+            dotLp.rightMargin = Ui.dp(context, 8);
             compact.addView(dot, dotLp);
             compactTime = text(context, 14f, Typeface.DEFAULT_BOLD);
             compact.addView(compactTime);
@@ -206,8 +206,8 @@ final class TimerPill {
             // Open: what is unlocked, the time, Pause/Resume and Skip.
             expanded = new LinearLayout(context);
             expanded.setOrientation(LinearLayout.VERTICAL);
-            int pad = Settings.dp(context, 20);
-            expanded.setPadding(pad, Settings.dp(context, 18), pad, pad);
+            int pad = Ui.dp(context, 20);
+            expanded.setPadding(pad, Ui.dp(context, 18), pad, pad);
             expanded.setAlpha(0f);
             expanded.setVisibility(GONE);
             TextView title = text(context, 13f, Typeface.DEFAULT);
@@ -216,20 +216,20 @@ final class TimerPill {
             title.setOnClickListener(v -> toggle());
             expanded.addView(title);
             bigTime = text(context, 34f, Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            bigTime.setPadding(0, Settings.dp(context, 2), 0, 0);
+            bigTime.setPadding(0, Ui.dp(context, 2), 0, 0);
             expanded.addView(bigTime);
             detail = text(context, 13f, Typeface.DEFAULT);
             detail.setTextColor(0xFFABABAB);
-            detail.setPadding(0, Settings.dp(context, 2), 0, Settings.dp(context, 16));
+            detail.setPadding(0, Ui.dp(context, 2), 0, Ui.dp(context, 16));
             expanded.addView(detail);
             LinearLayout buttons = new LinearLayout(context);
             buttons.setOrientation(LinearLayout.HORIZONTAL);
-            pauseButton = Settings.makeButton(context, "Pause", 0xFF2C2C2E, Color.WHITE, true);
+            pauseButton = Ui.makeButton(context, "Pause", 0xFF2C2C2E, Color.WHITE, true);
             pauseButton.setOnClickListener(v -> pauseOrResume());
             buttons.addView(pauseButton, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
             View gap = new View(context);
-            buttons.addView(gap, new LinearLayout.LayoutParams(Settings.dp(context, 8), 1));
-            Button skip = Settings.makeButton(context, "Skip", Color.WHITE, BLACK, true);
+            buttons.addView(gap, new LinearLayout.LayoutParams(Ui.dp(context, 8), 1));
+            Button skip = Ui.makeButton(context, "Skip", Color.WHITE, BLACK, true);
             skip.setOnClickListener(v -> confirmSkip());
             buttons.addView(skip, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
             expanded.addView(buttons);
@@ -300,8 +300,9 @@ final class TimerPill {
 
         private static String unlockedNames() {
             List<String> names = new ArrayList<>();
-            for (String key : Settings.SURFACE_KEYS) {
-                if (Timer.isPicked(key) && Config.storedBlocked(key)) names.add(Settings.surfaceLabel(key));
+            for (Toggle surface : Toggle.in(Toggle.Family.SURFACE)) {
+                String key = surface.key;
+                if (Timer.isPicked(key) && Config.storedBlocked(key)) names.add(surface.label);
             }
             return names.isEmpty() ? "nothing" : android.text.TextUtils.join(", ", names);
         }
@@ -335,11 +336,11 @@ final class TimerPill {
 
         // --- Where the pill is ---------------------------------------------------------
 
-        private int pillHeight() { return Settings.dp(getContext(), 28); }
+        private int pillHeight() { return Ui.dp(getContext(), 28); }
 
         private int pillWidth() {
             compact.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.makeMeasureSpec(pillHeight(), MeasureSpec.EXACTLY));
-            return Math.max(Settings.dp(getContext(), 96), compact.getMeasuredWidth());
+            return Math.max(Ui.dp(getContext(), 96), compact.getMeasuredWidth());
         }
 
         private int screenWidth() { return getWidth() > 0 ? getWidth() : getResources().getDisplayMetrics().widthPixels; }
@@ -351,15 +352,15 @@ final class TimerPill {
          * touch on the bar itself to the system), above the navigation bar.
          */
         private float clampX(float x) {
-            float half = pillWidth() / 2f + Settings.dp(getContext(), 6);
+            float half = pillWidth() / 2f + Ui.dp(getContext(), 6);
             return Math.max(half, Math.min(screenWidth() - half, x));
         }
 
         private float clampY(float y) {
-            int statusBar = topInset > 0 ? topInset : Settings.statusBarHeight(getContext());
+            int statusBar = topInset > 0 ? topInset : Ui.statusBarHeight(getContext());
             float half = pillHeight() / 2f;
-            float min = statusBar + Settings.dp(getContext(), 4) + half;
-            float max = screenHeight() - bottomInset - Settings.dp(getContext(), 8) - half;
+            float min = statusBar + Ui.dp(getContext(), 4) + half;
+            float max = screenHeight() - bottomInset - Ui.dp(getContext(), 8) - half;
             return Math.max(min, Math.min(Math.max(min, max), y));
         }
 
@@ -469,7 +470,7 @@ final class TimerPill {
             centerX = clampX(centerX);
             centerY = clampY(centerY);
 
-            int cardWidth = Math.min(screenWidth() - Settings.dp(context, 24), Settings.dp(context, 420));
+            int cardWidth = Math.min(screenWidth() - Ui.dp(context, 24), Ui.dp(context, 420));
             expanded.measure(MeasureSpec.makeMeasureSpec(cardWidth, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED);
             int cardHeight = expanded.getMeasuredHeight();
 
@@ -480,7 +481,7 @@ final class TimerPill {
             lp.height = Math.max(pillHeight / 2, height);
             island.setLayoutParams(lp);
             float clamped = Math.min(1f, Math.max(0f, t));
-            shape.setCornerRadius(pillHeight / 2f + (Settings.dp(context, 34) - pillHeight / 2f) * clamped);
+            shape.setCornerRadius(pillHeight / 2f + (Ui.dp(context, 34) - pillHeight / 2f) * clamped);
             compact.setAlpha(Math.max(0f, 1f - clamped * 3f));
             expanded.setAlpha(Math.max(0f, (clamped - 0.35f) / 0.65f));
             scrim.setAlpha(clamped);
@@ -494,14 +495,14 @@ final class TimerPill {
          */
         private void place(int width, int height, float t) {
             Context context = getContext();
-            float margin = Settings.dp(context, 12);
+            float margin = Ui.dp(context, 12);
             float pillLeft = centerX - pillWidth() / 2f;
             float pillTop = centerY - pillHeight() / 2f;
             boolean upwards = centerY > screenHeight() / 2f;
             float cardLeft = Math.max(margin, Math.min(screenWidth() - margin - width, centerX - width / 2f));
             float cardTop = upwards ? centerY + pillHeight() / 2f - height : pillTop;
-            int statusBar = topInset > 0 ? topInset : Settings.statusBarHeight(context);
-            cardTop = Math.max(statusBar + Settings.dp(context, 4),
+            int statusBar = topInset > 0 ? topInset : Ui.statusBarHeight(context);
+            cardTop = Math.max(statusBar + Ui.dp(context, 4),
                     Math.min(screenHeight() - bottomInset - height - margin, cardTop));
             float clamped = Math.min(1f, Math.max(0f, t));
             island.setX(pillLeft + (cardLeft - pillLeft) * clamped);
@@ -524,10 +525,10 @@ final class TimerPill {
         }
 
         private void confirmSkip() {
-            Settings.showConfirm(activity, "Skip this session?",
+            Ui.showConfirm(activity, "Skip this session?",
                     "Blocked surfaces come back now, and the " + Timer.formatLong(Timer.remainingMs())
                             + " left are lost until the next refill.",
-                    "Skip", Settings.PRIMARY, Settings.ON_PRIMARY,
+                    "Skip", Ui.PRIMARY, Ui.ON_PRIMARY,
                     () -> { if (Timer.skip()) CacheCleaner.clearAndRestart(activity); });
         }
     }

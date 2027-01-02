@@ -53,10 +53,12 @@ public final class CacheCleaner implements Runnable {
             // Without this they re-appear after restart even though the network
             // request that would refill them is blocked.
             wipeReelsDatabases(context);
+            wipeAnalyticsQueue(context);
 
             wipeKnownVideoCaches(context);
             wipeKnownReelsArtifacts(context);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Failures.report("cache clean-up", t);
         }
 
         // Kill Instagram's other processes first — they hold prefetch state too —
@@ -172,6 +174,14 @@ public final class CacheCleaner implements Runnable {
         }
     }
 
+    /** Events queued for an upload that is never going to happen (see {@link Telemetry}). */
+    private static void wipeAnalyticsQueue(Context context) {
+        File files = context.getFilesDir();
+        if (files != null && Telemetry.dropsEvents()) {
+            deleteContents(new File(files.getParentFile(), "app_analytics"));
+        }
+    }
+
     private static void wipeUnder(File root, String[] relativePaths) {
         if (root == null) return;
         for (String rel : relativePaths) {
@@ -183,7 +193,7 @@ public final class CacheCleaner implements Runnable {
     }
 
     /** Delete the directory's contents but keep the directory itself. */
-    private static void deleteContents(File dir) {
+    static void deleteContents(File dir) {
         if (dir == null) return;
         File[] children = dir.listFiles();
         if (children == null) return;

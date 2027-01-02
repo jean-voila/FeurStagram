@@ -8,8 +8,9 @@ import java.util.HashMap;
 /**
  * Runtime configuration backed by SharedPreferences ("feurstagram_prefs").
  *
- * Independent block toggles (feed, explore, reels, stories, instants, notes,
- * suggested, ads) plus the permanent "hardcore" lock. The application Context
+ * The on/off settings are declared in {@link Toggle}; this class stores them and
+ * answers what applies right now: the stored value, the permanent "hardcore" lock,
+ * the unlock timer and the modes that override a setting. The application Context
  * is resolved reflectively so no patched class needs to hand us one.
  */
 public final class Config {
@@ -44,11 +45,18 @@ public final class Config {
         }
     }
 
+    /** Kept once resolved: the hooks read settings for every request and feed item. */
+    private static volatile SharedPreferences sPrefs;
+
     private static SharedPreferences prefs() {
+        SharedPreferences known = sPrefs;
+        if (known != null) return known;
         Context context = getAppContext();
-        if (context == null) return null;
+        if (context == null) return null; // too early in the process: defaults apply
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!sDefaultsSettled) settleDefaults(prefs);
+        DebugBridge.applyArmed(context, prefs);
+        sPrefs = prefs;
         return prefs;
     }
 
@@ -85,32 +93,13 @@ public final class Config {
 
     /** A surface's stored block, with its default: what the settings show and save. */
     public static boolean storedBlocked(String key) {
-        String def = SURFACE_DEFAULTS.get(key);
-        return getBlocked(key, def == null || Boolean.parseBoolean(def));
+        Toggle toggle = Toggle.of(key);
+        return getBlocked(key, toggle == null || toggle.defaultValue);
     }
 
     /** What the app applies: the stored block, unless the unlock timer opens it now. */
-    private static boolean effective(String key) {
-        return storedBlocked(key) && !Timer.unlocks(key);
-    }
-
-    private static final java.util.Map<String, String> SURFACE_DEFAULTS = new java.util.HashMap<>();
-    static {
-        String[][] defaults = {
-                {"block_feed", "true"},
-                {"block_explore", "true"},
-                {"block_reels", "false"},
-                {"block_friends_lane", "true"},
-                {"block_stories", "false"},
-                {"block_instants", "true"},
-                {"block_notes", "true"},
-                {"block_suggested", "true"},
-                {"block_ads", "true"},
-                {"block_comments", "false"},
-                {"block_notifications", "false"},
-                {"block_threads", "true"},
-        };
-        for (String[] entry : defaults) SURFACE_DEFAULTS.put(entry[0], entry[1]);
+    private static boolean effective(Toggle surface) {
+        return surface.isOn() && !Timer.unlocks(surface.key);
     }
 
     static long getLong(String key, long def) {
@@ -164,36 +153,16 @@ public final class Config {
         prefs.edit().putBoolean(key, value).apply();
     }
 
-    /**
-     * Toggles the permanent lock can freeze: the content blocks and the
-     * navigation-bar icons. The nav icons are cosmetic, but hiding one is how
-     * people cut off a surface they keep falling back into (the Direct tab's
-     * search behaves like Explore), so leaving them freely re-enabled defeated
-     * the lock — issue #93. "Following feed only" counts too: it is what keeps the
-     * ranked feed away for people who keep the feed itself — issue #150.
-     */
+    /** Whether the permanent lock can freeze this key ({@link Toggle#isLockable}). */
     public static boolean isLockable(String key) {
-        if (key == null || UNLOCKED_KEYS.contains(key)) return false;
-        return key.startsWith("block_") || key.startsWith("nav_show_")
-                || "limit_following_feed".equals(key);
+        Toggle toggle = Toggle.of(key);
+        return toggle != null && toggle.isLockable();
     }
 
-    /**
-     * block_* keys the permanent lock leaves alone: privacy choices, not
-     * distractions, so they stay reversible.
-     */
-    private static final java.util.Set<String> UNLOCKED_KEYS = new java.util.HashSet<>(
-            java.util.Arrays.asList("block_telemetry"));
-
-    /**
-     * Whether this value leaves the surface hidden. The two families store
-     * opposite polarities: {@code block_*} (and {@code limit_following_feed}, which
-     * hides the ranked feed) is true when hidden, {@code nav_show_*} is true when
-     * shown.
-     */
+    /** Whether this value leaves the surface hidden ({@link Toggle#hides}). */
     public static boolean hidesSurface(String key, boolean value) {
-        if (key == null) return false;
-        return key.startsWith("nav_show_") ? !value : value;
+        Toggle toggle = Toggle.of(key);
+        return toggle != null && toggle.hides(value);
     }
 
     public static boolean isHardcoreMode() {
@@ -208,7 +177,7 @@ public final class Config {
 
     /** Whether to check GitHub for a newer release on launch. On by default. */
     public static boolean isAutoUpdateEnabled() {
-        return getBlocked("auto_update", true);
+        return Toggle.AUTO_UPDATE.isOn();
     }
 
     /**
@@ -217,10 +186,10 @@ public final class Config {
      * window mode only lifts the black floor of the dark UI (washed-out fond) with
      * no visible benefit. Not a block_* surface, so the permanent lock ignores it.
      */
-    public static boolean isForceSdr() { return getBlocked("force_sdr", true); }
+    public static boolean isForceSdr() { return Toggle.FORCE_SDR.isOn(); }
 
     /** Whether Instagram is drawn in grayscale ({@link Grayscale}). Off by default; not a surface. */
-    public static boolean isGrayscale() { return getBlocked("grayscale", false); }
+    public static boolean isGrayscale() { return Toggle.GRAYSCALE.isOn(); }
 
     /**
      * Whether the home feed is restricted to accounts you follow (chronological
@@ -228,12 +197,12 @@ public final class Config {
      * permanent lock freezes it once it is on (see {@link #isLockable}).
      */
     public static boolean isFollowingFeedOnly() {
-        return getBlocked("limit_following_feed", false);
+        return Toggle.FOLLOWING_FEED.isOn();
     }
 
-    public static boolean isFeedBlocked()      { return effective("block_feed"); }
-    public static boolean isExploreBlocked()   { return effective("block_explore"); }
-    public static boolean isReelsBlocked()     { return effective("block_reels"); }
+    public static boolean isFeedBlocked()      { return effective(Toggle.FEED); }
+    public static boolean isExploreBlocked()   { return effective(Toggle.EXPLORE); }
+    public static boolean isReelsBlocked()     { return effective(Toggle.REELS); }
     /**
      * Whether the "Friends" tab and its avatar facepile are hidden from the Reels
      * viewer's header. On by default: Instagram gates that entry point behind a
@@ -241,14 +210,14 @@ public final class Config {
      * reachable from an internal developer menu, so the only way out is to drop
      * it from the view tree — issue #94.
      */
-    public static boolean isFriendsLaneBlocked() { return effective("block_friends_lane"); }
-    public static boolean isStoriesBlocked()   { return effective("block_stories"); }
-    public static boolean isInstantsBlocked()  { return effective("block_instants"); }
-    public static boolean isNotesBlocked()     { return effective("block_notes"); }
-    public static boolean isSuggestedBlocked() { return effective("block_suggested"); }
-    public static boolean isAdsBlocked()       { return effective("block_ads"); }
+    public static boolean isFriendsLaneBlocked() { return effective(Toggle.FRIENDS_LANE); }
+    public static boolean isStoriesBlocked()   { return effective(Toggle.STORIES); }
+    public static boolean isInstantsBlocked()  { return effective(Toggle.INSTANTS); }
+    public static boolean isNotesBlocked()     { return effective(Toggle.NOTES); }
+    public static boolean isSuggestedBlocked() { return effective(Toggle.SUGGESTED); }
+    public static boolean isAdsBlocked()       { return effective(Toggle.ADS); }
     /** Comment buttons, counts and lists ({@link Comments}). Off by default. */
-    public static boolean isCommentsBlocked()  { return effective("block_comments"); }
+    public static boolean isCommentsBlocked()  { return effective(Toggle.COMMENTS); }
 
     /**
      * Whether Instagram's analytics uploads are cancelled ({@link Block#onRequest}).
@@ -256,35 +225,36 @@ public final class Config {
      * stored before). Not a surface: the permanent lock never freezes it, so it can
      * always be turned back off.
      */
-    public static boolean isTelemetryBlocked() { return getBlocked("block_telemetry", true); }
+    public static boolean isTelemetryBlocked() { return Toggle.TELEMETRY.isOn(); }
 
     /**
      * Whether the notifications ("heart") button in the feed header is hidden.
      * Off by default: it's an opt-in distraction cut, and people expect their
      * notifications entry-point to still be there after an update.
      */
-    public static boolean isNotificationsButtonBlocked() { return effective("block_notifications"); }
+    public static boolean isNotificationsButtonBlocked() { return effective(Toggle.NOTIFICATIONS); }
 
     /** Whether the Threads button in the profile header is hidden. On by default. */
-    public static boolean isThreadsButtonBlocked() { return effective("block_threads"); }
+    public static boolean isThreadsButtonBlocked() { return effective(Toggle.THREADS); }
+
+    /** Whether Meta's AI is hidden ({@link MetaAi}). On by default. */
+    public static boolean isAiBlocked() { return effective(Toggle.AI); }
+
+    /**
+     * Whether links open in the app registered for them, or the default browser,
+     * instead of Instagram's in-app browser ({@link ExternalLinks}). Off by default.
+     */
+    public static boolean isExternalLinksEnabled() { return Toggle.EXTERNAL_LINKS.isOn(); }
 
     /**
      * Whether Instagram's popups (its own toasts: "Couldn't refresh feed",
      * "Impossible d'actualiser le fil", ...) are dropped. On by default: blocking
      * a surface makes Instagram see a failed request and raise one every time, so
      * they are noise the mod creates itself. All of them go, not just the errors —
-     * see {@link Toasts}. Deliberately not a {@code block_*} key: it is not a
+     * see {@link Popups}. Deliberately not a {@code block_*} key: it is not a
      * content surface, so the permanent lock must not freeze it.
      */
-    public static boolean arePopupsHidden() { return getBlocked("hide_toasts", true); }
-
-    /**
-     * Bottom-navigation icon visibility, stored per tab as {@code nav_show_<tab>}
-     * (true = shown). Independent of the content blocks, so hiding the Reels
-     * *icon* is decoupled from blocking Reels *content*. Reels defaults to hidden
-     * to preserve the previous behaviour (blocking reels used to also hide the tab).
-     */
-    public static boolean isReelsTabShown() { return getBlocked("nav_show_reels", false); }
+    public static boolean arePopupsHidden() { return Toggle.HIDE_POPUPS.isOn(); }
 
     /**
      * Whether the Home icon is on the bar (issue #127). Long-pressing a tab is the
@@ -296,9 +266,9 @@ public final class Config {
         if (isQuoicouviewEnabled()) return false; // Messages, always shown, takes over
         // A running unlock session that opens the feed brings its icon back.
         if (Timer.unlocks("block_feed")) return true;
-        if (getBlocked("nav_show_home", true)) return true;
-        for (String key : NAV_KEYS) {
-            if (!"nav_show_home".equals(key) && getBlocked(key, navDefault(key))) return false;
+        if (Toggle.NAV_HOME.isOn()) return true;
+        for (Toggle icon : Toggle.in(Toggle.Family.NAV)) {
+            if (icon != Toggle.NAV_HOME && icon.isOn()) return false;
         }
         return true;
     }
@@ -313,12 +283,12 @@ public final class Config {
      * the mode simply does not apply then. See {@link Quoicouview}.
      */
     public static boolean isQuoicouviewEnabled() {
-        return getBlocked("quoicouview_mode", false) && isQuoicouviewAvailable();
+        return Toggle.QUOICOUVIEW.isOn() && isQuoicouviewAvailable();
     }
 
     /** False while the permanent lock keeps the Messages icon hidden. */
     public static boolean isQuoicouviewAvailable() {
-        return !(isHardcoreMode() && !getBlocked("nav_show_direct", true));
+        return !(isHardcoreMode() && !Toggle.NAV_DIRECT.isOn());
     }
 
     /** Whether the card presenting Quoicouview mode has been shown on this installation. */
@@ -335,17 +305,6 @@ public final class Config {
 
     public static void setOnboardingDone() { setBlocked("onboarding_done", true); }
 
-    /** Navigation-bar icons, with the default the getters use (true = shown). */
-    private static final String[] NAV_KEYS = {
-            "nav_show_home", "nav_show_search", "nav_show_reels", "nav_show_create",
-            "nav_show_direct", "nav_show_profile",
-    };
-
-    /** Only Reels defaults to hidden; see {@link #isReelsTabShown()}. */
-    public static boolean navDefault(String key) {
-        return !"nav_show_reels".equals(key);
-    }
-
     /** Whether the bottom-bar icon for a {@code nav_show_*} key is currently shown. */
     public static boolean isNavTabShown(String navKey) {
         // A running unlock session also brings back the icon of what it opens.
@@ -353,7 +312,7 @@ public final class Config {
         if ("nav_show_search".equals(navKey) && Timer.unlocks("block_explore")) return true;
         if ("nav_show_home".equals(navKey)) return isHomeTabShown();
         if ("nav_show_direct".equals(navKey) && isQuoicouviewEnabled()) return true;
-        return getBlocked(navKey, navDefault(navKey));
+        return storedBlocked(navKey);
     }
 
     /** The {@code nav_show_*} key behind a bottom-bar tab's resource name, or null. */
@@ -395,47 +354,23 @@ public final class Config {
         return navKey == null || isNavTabShown(navKey);
     }
 
-    /** Snapshot every lockable toggle's current value for the permanent lock. */
+    /** Snapshot every lockable setting's current value for the permanent lock. */
     public static void captureBaseline() {
         HashMap<String, Boolean> baseline = new HashMap<>();
-        baseline.put("block_feed", storedBlocked("block_feed"));
-        baseline.put("block_explore", storedBlocked("block_explore"));
-        baseline.put("block_reels", storedBlocked("block_reels"));
-        baseline.put("block_friends_lane", storedBlocked("block_friends_lane"));
-        baseline.put("block_stories", storedBlocked("block_stories"));
-        baseline.put("block_instants", storedBlocked("block_instants"));
-        baseline.put("block_notes", storedBlocked("block_notes"));
-        baseline.put("block_suggested", storedBlocked("block_suggested"));
-        baseline.put("block_ads", storedBlocked("block_ads"));
-        baseline.put("block_comments", storedBlocked("block_comments"));
-        baseline.put("limit_following_feed", isFollowingFeedOnly());
-        for (String key : NAV_KEYS) {
-            baseline.put(key, getBlocked(key, navDefault(key)));
+        for (Toggle toggle : Toggle.values()) {
+            if (toggle.isLockable()) baseline.put(toggle.key, toggle.isOn());
         }
         sBaseline = baseline;
     }
 
     /**
      * True if the given key's surface was already hidden at the start of the
-     * current settings session. Falls back to the live persisted value when no
-     * baseline was captured (calls outside the settings page).
+     * current settings session, or is now when none was started (a write from
+     * outside the settings page).
      */
     public static boolean wasHiddenAtBaseline(String key) {
         Boolean captured = sBaseline == null ? null : sBaseline.get(key);
-        boolean value = captured != null ? captured : getBlocked(key, lockableDefault(key));
-        return hidesSurface(key, value);
-    }
-
-    /**
-     * Default for a lockable key, used only when no baseline was captured (a write
-     * from outside the settings page). block_* falls back to false — "not blocked
-     * at baseline" — which errs on the permissive side rather than freezing a
-     * surface the user never locked.
-     */
-    private static boolean lockableDefault(String key) {
-        if (key == null) return false;
-        if (key.startsWith("nav_show_")) return navDefault(key);
-        return false;
+        return hidesSurface(key, captured != null ? captured : storedBlocked(key));
     }
 
     /**
